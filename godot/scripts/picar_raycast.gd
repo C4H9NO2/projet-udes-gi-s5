@@ -146,7 +146,7 @@ func _physics_process(delta):
 		var direction_input = (1.0 if Input.is_key_pressed(KEY_LEFT) else 0.0) - (1.0 if Input.is_key_pressed(KEY_RIGHT) else 0.0)
 		var velocity_input = (1.0 if Input.is_key_pressed(KEY_UP) else 0.0) - (1.0 if Input.is_key_pressed(KEY_DOWN) else 0.0)
 
-		consigne = [velocity_input * consigne_manuelle * Config.vitesse_m_s_par_unite_pwm, direction_input]
+		consigne = [get_vitesse_relle_from_consigne(velocity_input * consigne_manuelle), direction_input]
 	else:
 		match wall_state:
 			WallState.FOLLOW_LINE:
@@ -194,7 +194,7 @@ func _physics_process(delta):
 	_mettre_a_jour_odometrie(delta)
 
 	if _is_car_connected():
-		nfsm.data_to_send["velocity"] = vitesse / Config.vitesse_m_s_par_unite_pwm
+		nfsm.data_to_send["velocity"] = get_consigne_from_vitesse_reelle(vitesse)
 		nfsm.data_to_send["direction"] = clampf(direction + Config.trim_direction_normalise, -1.0, 1.0)
 	else:
 		_deplacer_simulation(delta)
@@ -581,3 +581,16 @@ func _is_car_connected() -> bool:
 # Retourne le nom lisible de l'état courant.
 func nom_etat() -> String:
 	return WallState.keys()[wall_state]
+
+# Les valeurs viennent d'une regression linéaire faite sur des mesures consigne -> vitesse mesurée
+# dans le dossier mesures-vitesse/
+func get_vitesse_relle_from_consigne(consigne: float) -> float:
+	return signf(consigne) * maxf(0.7011794804 * absf(consigne) - 0.0535440056, 0.0)
+
+# Les valeurs viennent d'une regression linéaire faite sur des mesures consigne -> vitesse mesurée
+# dans le dossier mesures-vitesse/
+func get_consigne_from_vitesse_reelle(vitesse_reelle: float) -> float:
+	if (vitesse_reelle == 0.0):
+		return 0;
+
+	return clampf(signf(vitesse_reelle) * (absf(vitesse_reelle) + 0.0535440056) / 0.7011794804, -1.0, 1.0)
