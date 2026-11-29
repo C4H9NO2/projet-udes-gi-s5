@@ -50,8 +50,8 @@ var theta_max := 0.0  	# angle de braquage maximal (rad)
 # --- Paramètres du suivi de ligne ---
 const LINE_FILTER = 18.0	# fréquence de coupure du filtre de position (rad/s)
 const RATE_FILTER = 10.0	# fréquence de coupure du filtre de dérivée de la position (rad/s)
-const STEER_P_GAIN = 0.5	# braquage par unité de position (0.5 = ancien mapping capteur 1)
-const STEER_D_GAIN = 0.010	# amortissement (unités de braquage par unité de dérivée de la position/s)
+const STEER_P_GAIN = 0.35	# braquage par unité de position (0.5 = ancien mapping capteur 1)
+const STEER_D_GAIN = 0.070	# amortissement (unités de braquage par unité de dérivée de la position/s)
 const NB_CAPTEURS_ARRET = 4	# nombre de capteurs actifs qui déclenche l'arrêt (ligne perpendiculaire)
 
 # --- Variables issues des capteurs ---
@@ -116,7 +116,7 @@ func _ready():
 	if y_cible > 4.0 * rayon_min:
 		push_warning("Décalage latéral de contournement impossible avec le braquage maximal.")
 	if x_s < x_s_min:
-		push_warning("Marge de contournement y trop grande : S raccourci à %.1f cm pour respecter le braquage maximal." % (x_s_min * 100.0))
+		push_warning("Marge de contournement y trop grande : S rallongé à %.1f cm pour respecter le braquage maximal." % (x_s_min * 100.0))
 		x_s = x_s_min
 
 	# S formé de deux arcs de cercle tangents de même rayon.
@@ -202,12 +202,15 @@ func _physics_process(delta):
 # Lit le capteur de distance (réel si la voiture est connectée, simulé sinon) et retourne sa valeur en mètres
 func _lire_capteur_distance() -> float:
 	if _is_car_connected():
-		var distance_brute := float(nfsm.data_received.get("distance", -1.0)) / 100.0
-		if distance_brute < 0.0:
+		# La voiture envoie la distance mesurée en centimètres.
+		var distance_mesuree_cm := float(nfsm.data_received.get("distance", -1.0))
+		if distance_mesuree_cm < 0.0:
 			return INF
-		# Régression mesurée sur le capteur réel : mesure = 0.988077 * distance_réelle + 3.455385 cm.
-		# On l'inverse pour retrouver la distance réelle à partir de la mesure.
-		return maxf(1.012067 * distance_brute - 3.497081, 0.0)
+		# Régression mesurée sur le capteur réel, en centimètres :
+		# mesure = 0.988077 * distance_réelle + 3.455385
+		# On l'inverse pour retrouver la distance réelle, puis on convertit en mètres.
+		var distance_reelle_cm := 1.012067 * distance_mesuree_cm - 3.497081
+		return maxf(distance_reelle_cm, 0.0) / 100.0
 	else:
 		if not ray.is_colliding():
 			return INF

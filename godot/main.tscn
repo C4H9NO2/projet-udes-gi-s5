@@ -301,7 +301,7 @@ script = ExtResource("10_4c57u")
 speed = 0.745
 
 [node name="obstacle2" parent="." instance=ExtResource("11_efxa6")]
-transform = Transform3D(-0.999814, 0, -0.0193021, 0, 1, 0, 0.0193021, 0, -0.999814, 0.656195, 0.102955, -0.311152)
+transform = Transform3D(-0.999814, 0, -0.0193021, 0, 1, 0, 0.0193021, 0, -0.999814, 0.656195, 0.4149, -0.311152)
 
 [node name="Graphes" type="CanvasLayer" parent="."]
 
