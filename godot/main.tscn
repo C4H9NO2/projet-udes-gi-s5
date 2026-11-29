@@ -175,6 +175,10 @@ theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 5
 text = "FOLLOW_LINE"
 
+[node name="btn_Reset" type="Button" parent="MenuGauche/SectionEtat/VBoxEtat"]
+layout_mode = 2
+text = "Réinitialiser la voiture"
+
 [node name="SectionControleManuel" type="PanelContainer" parent="MenuGauche"]
 layout_mode = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_section")
@@ -373,6 +377,7 @@ chemin_voiture = NodePath("/root/Main/PiCar")
 [connection signal="toggled" from="MenuGauche/SectionReseau/VBoxReseau/HBoxHotes/cb_RaspberryPiLocal" to="." method="_on_raspberry_pi_toggled"]
 [connection signal="pressed" from="MenuGauche/SectionReseau/VBoxReseau/btn_Connect" to="." method="_on_connect_pressed"]
 [connection signal="pressed" from="MenuGauche/SectionReseau/VBoxReseau/btn_Quit" to="." method="_on_quit_pressed"]
+[connection signal="pressed" from="MenuGauche/SectionEtat/VBoxEtat/btn_Reset" to="." method="_on_reset_pressed"]
 [connection signal="toggled" from="MenuGauche/SectionControleManuel/VBoxControleManuel/cb_ManualControl" to="." method="_on_manual_control_toggled"]
 [connection signal="text_changed" from="MenuGauche/SectionControleManuel/VBoxControleManuel/HBoxConsigne/le_ConsigneVitesse" to="." method="_on_consigne_vitesse_changed"]
 [connection signal="toggled" from="MenuGauche/SectionAutresOptions/VBoxAutresOptions/cb_CameraLibre" to="." method="_on_camera_toggle_toggled"]

@@ -53,6 +53,10 @@ func _on_manual_control_toggled(toggled_on):
 func _on_bypass_contraintes_toggled(toggled_on):
 	$PiCar.bypass_contraintes = toggled_on
 
+func _on_reset_pressed():
+	$MenuGauche/SectionControleManuel/VBoxControleManuel/cb_ManualControl.button_pressed = false
+	$PiCar.reinitialiser()
+
 func _on_consigne_vitesse_changed(new_text):
 	var texte :String = new_text.strip_edges().replace(",", ".")
 	if texte.is_valid_float():

@@ -544,6 +544,37 @@ func _vitesse_roue(courbure: float, x: float, avant: bool, vitesse_lineaire: flo
 	return v * absf(dx)
 
 
+# Remet la voiture dans son état de départ, peu importe l'état courant :
+# arrêt, attente de delai_depart_s, puis suivi de ligne.
+func reinitialiser() -> void:
+	temps_ecoule = 0.0
+	temps_arret_ecoule = 0.0
+	wall_state = WallState.FOLLOW_LINE
+	manual_control_enabled = false
+
+	# Arrêt immédiat.
+	vitesse = 0.0
+	direction = 0.0
+
+	# Réinitialisation des filtres du suivi de ligne.
+	position_filtree = 0.0
+	derniere_position_filtree = 0.0
+	derivee_filtree = 0.0
+	derniere_position_mesuree = 0.0
+	temps_derniere_position_mesuree = 0.0
+	reinitialiser_suivi = true
+
+	# Réinitialisation de l'odométrie du contournement.
+	distance_recul_parcourue = 0.0
+	x_contournement = 0.0
+	y_contournement = 0.0
+	angle_contournement = 0.0
+
+	# Envoie tout de suite un ordre d'arrêt : pendant le délai de départ, plus
+	# aucune commande n'est envoyée et la voiture garderait sinon sa dernière consigne.
+	nfsm.data_to_send["velocity"] = 0.0
+	nfsm.data_to_send["direction"] = clampf(Config.trim_direction_normalise, -1.0, 1.0)
+
 func _is_car_connected() -> bool:
 	return (nfsm.current_state == $"../NetworkFSM/NetworkProcessState")
 
