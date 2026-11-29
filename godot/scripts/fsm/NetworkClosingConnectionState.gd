@@ -20,9 +20,9 @@ func on_process(delta: float) -> void:
 	var socket = get_parent().socket
 	socket.poll()
 	if socket.get_ready_state() == WebSocketPeer.STATE_CLOSED or temps_fermeture >= 1.0:
-		get_node("../../GridContainer/btn_Connect").text = "Connect"
-		get_node("../../GridContainer/btn_Connect").disabled = false
-		get_node("../../GridContainer/lb_ConnectionStatusPackets").text = "Disconnected"
+		get_node("../../MenuGauche/SectionReseau/VBoxReseau/btn_Connect").text = "Connect"
+		get_node("../../MenuGauche/SectionReseau/VBoxReseau/btn_Connect").disabled = false
+		get_node("../../MenuGauche/SectionReseau/VBoxReseau/lb_ConnectionStatusPackets").text = "Disconnected"
 		get_parent().current_state = $"../NetworkWaitingState"
 
 # Called every physics frame when this state is active.

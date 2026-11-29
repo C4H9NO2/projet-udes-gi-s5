@@ -1,4 +1,4 @@
-[gd_scene load_steps=23 format=3 uid="uid://bk5l7umgip4v5"]
+[gd_scene load_steps=24 format=3 uid="uid://bk5l7umgip4v5"]
 
 [ext_resource type="Script" uid="uid://tq58jihq45r4" path="res://scripts/main.gd" id="1_eka3w"]
 [ext_resource type="Script" uid="uid://xfwg5cs2hgt0" path="res://addons/finite_state_machine/scripts/finite_state_machine.gd" id="2_wl1fq"]
@@ -26,6 +26,22 @@ sky_material = SubResource("ProceduralSkyMaterial_jv41d")
 [sub_resource type="Environment" id="Environment_c8ocf"]
 background_mode = 2
 sky = SubResource("Sky_nfout")
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_section"]
+content_margin_left = 6.0
+content_margin_top = 6.0
+content_margin_right = 6.0
+content_margin_bottom = 6.0
+bg_color = Color(0.09, 0.11, 0.13, 0.65)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(1, 1, 1, 0.25)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_272bh"]
 albedo_color = Color(0, 0, 0, 1)
@@ -70,27 +86,48 @@ script = ExtResource("7_closing")
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]
 environment = SubResource("Environment_c8ocf")
 
-[node name="GridContainer" type="GridContainer" parent="."]
-offset_left = 3.0
-offset_right = 320.0
-offset_bottom = 89.0
-columns = 2
+[node name="MenuGauche" type="VBoxContainer" parent="."]
+offset_left = 8.0
+offset_top = 8.0
+offset_right = 340.0
+offset_bottom = 600.0
+theme_override_constants/separation = 8
 
-[node name="CheckBox" type="CheckBox" parent="GridContainer"]
+[node name="SectionReseau" type="PanelContainer" parent="MenuGauche"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_section")
+
+[node name="VBoxReseau" type="VBoxContainer" parent="MenuGauche/SectionReseau"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="lbl_TitreReseau" type="Label" parent="MenuGauche/SectionReseau/VBoxReseau"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 18
+text = "Connexion à la voiture"
+
+[node name="HBoxHotes" type="HBoxContainer" parent="MenuGauche/SectionReseau/VBoxReseau"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="cb_Localhost" type="CheckBox" parent="MenuGauche/SectionReseau/VBoxReseau/HBoxHotes"]
 layout_mode = 2
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_colors/font_color = Color(1, 1, 1, 1)
 theme_override_constants/outline_size = 5
 text = "Localhost"
 
-[node name="lb_ConnectionStatusPackets" type="Label" parent="GridContainer"]
+[node name="cb_RaspberryPiLocal" type="CheckBox" parent="MenuGauche/SectionReseau/VBoxReseau/HBoxHotes"]
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 1, 1, 1)
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_colors/font_color = Color(1, 1, 1, 1)
 theme_override_constants/outline_size = 5
-text = "Disconnected"
+text = "raspberrypi.local"
 
-[node name="le_IpAdress" type="LineEdit" parent="GridContainer"]
+[node name="le_IpAdress" type="LineEdit" parent="MenuGauche/SectionReseau/VBoxReseau"]
 layout_mode = 2
 text = "127.0.0.1"
 placeholder_text = "192.168.13.XX"
@@ -100,41 +137,122 @@ virtual_keyboard_enabled = false
 clear_button_enabled = true
 middle_mouse_paste_enabled = false
 
-[node name="btn_Connect" type="Button" parent="GridContainer"]
+[node name="lb_ConnectionStatusPackets" type="Label" parent="MenuGauche/SectionReseau/VBoxReseau"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 5
+text = "Disconnected"
+
+[node name="btn_Connect" type="Button" parent="MenuGauche/SectionReseau/VBoxReseau"]
 layout_mode = 2
 text = "Connect"
 
-[node name="btn_Quit" type="Button" parent="GridContainer"]
+[node name="btn_Quit" type="Button" parent="MenuGauche/SectionReseau/VBoxReseau"]
 layout_mode = 2
 text = "Quit"
 
-[node name="cb_ManualControl" type="CheckBox" parent="GridContainer"]
+[node name="SectionEtat" type="PanelContainer" parent="MenuGauche"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_section")
+
+[node name="VBoxEtat" type="VBoxContainer" parent="MenuGauche/SectionEtat"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="lbl_TitreEtat" type="Label" parent="MenuGauche/SectionEtat/VBoxEtat"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 18
+text = "État actuel"
+
+[node name="lbl_EtatVoiture" type="Label" parent="MenuGauche/SectionEtat/VBoxEtat"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.65, 0.9, 1, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 5
+text = "FOLLOW_LINE"
+
+[node name="SectionControleManuel" type="PanelContainer" parent="MenuGauche"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_section")
+
+[node name="VBoxControleManuel" type="VBoxContainer" parent="MenuGauche/SectionControleManuel"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="lbl_TitreControleManuel" type="Label" parent="MenuGauche/SectionControleManuel/VBoxControleManuel"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 18
+text = "Contrôle manuel"
+
+[node name="cb_ManualControl" type="CheckBox" parent="MenuGauche/SectionControleManuel/VBoxControleManuel"]
 layout_mode = 2
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_colors/font_color = Color(1, 1, 1, 1)
 theme_override_constants/outline_size = 5
 text = "Control car with arrow keys"
 
-[node name="cb_BypassContraintes" type="CheckBox" parent="GridContainer"]
+[node name="HBoxConsigne" type="HBoxContainer" parent="MenuGauche/SectionControleManuel/VBoxControleManuel"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="lbl_ConsigneVitesse" type="Label" parent="MenuGauche/SectionControleManuel/VBoxControleManuel/HBoxConsigne"]
+layout_mode = 2
+size_flags_horizontal = 3
+tooltip_text = "Fraction de la vitesse maximale : 1 = 100 %, 0.75 = 75 %"
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 5
+text = "Consigne de vitesse"
+
+[node name="le_ConsigneVitesse" type="LineEdit" parent="MenuGauche/SectionControleManuel/VBoxControleManuel/HBoxConsigne"]
+custom_minimum_size = Vector2(64, 0)
+layout_mode = 2
+tooltip_text = "Fraction de la vitesse maximale : 1 = 100 %, 0.75 = 75 %"
+text = "1"
+placeholder_text = "1"
+expand_to_text_length = true
+context_menu_enabled = false
+virtual_keyboard_enabled = false
+clear_button_enabled = true
+middle_mouse_paste_enabled = false
+select_all_on_focus = true
+
+[node name="SectionAutresOptions" type="PanelContainer" parent="MenuGauche"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_section")
+
+[node name="VBoxAutresOptions" type="VBoxContainer" parent="MenuGauche/SectionAutresOptions"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="lbl_TitreAutresOptions" type="Label" parent="MenuGauche/SectionAutresOptions/VBoxAutresOptions"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 18
+text = "Autres options"
+
+[node name="cb_CameraLibre" type="CheckBox" parent="MenuGauche/SectionAutresOptions/VBoxAutresOptions"]
+layout_mode = 2
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_constants/outline_size = 5
+text = "Caméra libre"
+
+[node name="cb_BypassContraintes" type="CheckBox" parent="MenuGauche/SectionAutresOptions/VBoxAutresOptions"]
 layout_mode = 2
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_colors/font_color = Color(1, 1, 1, 1)
 theme_override_constants/outline_size = 5
 text = "Bypass contraintes"
-
-[node name="Toggle Caméra libre" type="CheckBox" parent="."]
-anchors_preset = 5
-anchor_left = 0.5
-anchor_right = 0.5
-offset_left = -90.0
-offset_top = 3.0
-offset_right = 90.0
-offset_bottom = 34.0
-grow_horizontal = 2
-theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
-theme_override_colors/font_color = Color(1, 1, 1, 1)
-theme_override_constants/outline_size = 5
-text = "Caméra libre"
 
 [node name="parcours" parent="." instance=ExtResource("8_kek77")]
 transform = Transform3D(0.001, 0, 0, 0, 0.001, 0, 0, 0, 0.001, 0.482, -0.009, 0.088)
@@ -183,70 +301,82 @@ transform = Transform3D(-0.999814, 0, -0.0193021, 0, 1, 0, 0.0193021, 0, -0.9998
 
 [node name="Graphes" type="CanvasLayer" parent="."]
 
-[node name="GrapheAcceleration" type="Control" parent="Graphes"]
-clip_contents = true
-layout_mode = 3
+[node name="SectionGraphiques" type="PanelContainer" parent="Graphes"]
+custom_minimum_size = Vector2(460, 0)
 anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -448.0
-offset_top = 42.0
-offset_right = -8.0
-offset_bottom = 262.0
-grow_horizontal = 0
-mouse_filter = 2
-script = ExtResource("12_graphe")
-
-[node name="GrapheVitesse" type="Control" parent="Graphes"]
-clip_contents = true
-layout_mode = 3
-anchors_preset = 1
-anchor_left = 1.0
-anchor_right = 1.0
-offset_left = -448.0
-offset_top = 270.0
-offset_right = -8.0
-offset_bottom = 490.0
-grow_horizontal = 0
-mouse_filter = 2
-script = ExtResource("12_graphe")
-type_graphe = 1
-
-[node name="GrapheVitesseVoiture" type="Control" parent="Graphes"]
-clip_contents = true
-layout_mode = 3
-anchors_preset = 1
-anchor_left = 1.0
-anchor_right = 1.0
-offset_left = -448.0
-offset_top = 498.0
+offset_left = -468.0
+offset_top = 8.0
 offset_right = -8.0
 offset_bottom = 718.0
 grow_horizontal = 0
-mouse_filter = 2
-script = ExtResource("12_graphe")
-type_graphe = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_section")
 
-[node name="cb_CacherGraphiques" type="CheckBox" parent="."]
-anchors_preset = 1
-anchor_left = 1.0
-anchor_right = 1.0
-offset_left = -215.0
-offset_top = 3.0
-offset_right = -3.0
-offset_bottom = 34.0
-grow_horizontal = 0
+[node name="VBoxGraphiques" type="VBoxContainer" parent="Graphes/SectionGraphiques"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="lbl_TitreGraphiques" type="Label" parent="Graphes/SectionGraphiques/VBoxGraphiques"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 18
+text = "Graphiques"
+
+[node name="cb_CacherGraphiques" type="CheckBox" parent="Graphes/SectionGraphiques/VBoxGraphiques"]
+layout_mode = 2
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_colors/font_color = Color(1, 1, 1, 1)
 theme_override_constants/outline_size = 5
 text = "Cacher les graphiques"
+button_pressed = true
 
-[connection signal="toggled" from="GridContainer/CheckBox" to="." method="_on_check_box_toggled"]
-[connection signal="pressed" from="GridContainer/btn_Connect" to="." method="_on_connect_pressed"]
-[connection signal="pressed" from="GridContainer/btn_Quit" to="." method="_on_quit_pressed"]
-[connection signal="toggled" from="GridContainer/cb_ManualControl" to="." method="_on_manual_control_toggled"]
-[connection signal="toggled" from="GridContainer/cb_BypassContraintes" to="." method="_on_bypass_contraintes_toggled"]
-[connection signal="toggled" from="Toggle Caméra libre" to="." method="_on_camera_toggle_toggled"]
-[connection signal="toggled" from="cb_CacherGraphiques" to="." method="_on_cacher_graphiques_toggled"]
+[node name="VBoxGraphes" type="VBoxContainer" parent="Graphes/SectionGraphiques/VBoxGraphiques"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="GrapheAcceleration" type="Control" parent="Graphes/SectionGraphiques/VBoxGraphiques/VBoxGraphes"]
+custom_minimum_size = Vector2(0, 208)
+clip_contents = true
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+script = ExtResource("12_graphe")
+chemin_soucoupe = NodePath("/root/Main/PiCar/position_bille")
+chemin_voiture = NodePath("/root/Main/PiCar")
+
+[node name="GrapheVitesse" type="Control" parent="Graphes/SectionGraphiques/VBoxGraphiques/VBoxGraphes"]
+custom_minimum_size = Vector2(0, 208)
+clip_contents = true
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+script = ExtResource("12_graphe")
+type_graphe = 1
+chemin_soucoupe = NodePath("/root/Main/PiCar/position_bille")
+chemin_voiture = NodePath("/root/Main/PiCar")
+
+[node name="GrapheVitesseVoiture" type="Control" parent="Graphes/SectionGraphiques/VBoxGraphiques/VBoxGraphes"]
+custom_minimum_size = Vector2(0, 208)
+clip_contents = true
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+script = ExtResource("12_graphe")
+type_graphe = 2
+chemin_soucoupe = NodePath("/root/Main/PiCar/position_bille")
+chemin_voiture = NodePath("/root/Main/PiCar")
+
+[connection signal="toggled" from="MenuGauche/SectionReseau/VBoxReseau/HBoxHotes/cb_Localhost" to="." method="_on_localhost_toggled"]
+[connection signal="toggled" from="MenuGauche/SectionReseau/VBoxReseau/HBoxHotes/cb_RaspberryPiLocal" to="." method="_on_raspberry_pi_toggled"]
+[connection signal="pressed" from="MenuGauche/SectionReseau/VBoxReseau/btn_Connect" to="." method="_on_connect_pressed"]
+[connection signal="pressed" from="MenuGauche/SectionReseau/VBoxReseau/btn_Quit" to="." method="_on_quit_pressed"]
+[connection signal="toggled" from="MenuGauche/SectionControleManuel/VBoxControleManuel/cb_ManualControl" to="." method="_on_manual_control_toggled"]
+[connection signal="text_changed" from="MenuGauche/SectionControleManuel/VBoxControleManuel/HBoxConsigne/le_ConsigneVitesse" to="." method="_on_consigne_vitesse_changed"]
+[connection signal="toggled" from="MenuGauche/SectionAutresOptions/VBoxAutresOptions/cb_CameraLibre" to="." method="_on_camera_toggle_toggled"]
+[connection signal="toggled" from="MenuGauche/SectionAutresOptions/VBoxAutresOptions/cb_BypassContraintes" to="." method="_on_bypass_contraintes_toggled"]
+[connection signal="toggled" from="Graphes/SectionGraphiques/VBoxGraphiques/cb_CacherGraphiques" to="." method="_on_cacher_graphiques_toggled"]
 
 [editable path="parcours"]

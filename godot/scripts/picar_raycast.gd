@@ -1,6 +1,7 @@
 extends Node3D
 
 var manual_control_enabled := false
+var consigne_manuelle := 1.0	# fraction de la vitesse maximale (0 à 1)
 var bypass_contraintes := false
 
 # --- State machine ---
@@ -145,7 +146,7 @@ func _physics_process(delta):
 		var direction_input = (1.0 if Input.is_key_pressed(KEY_LEFT) else 0.0) - (1.0 if Input.is_key_pressed(KEY_RIGHT) else 0.0)
 		var velocity_input = (1.0 if Input.is_key_pressed(KEY_UP) else 0.0) - (1.0 if Input.is_key_pressed(KEY_DOWN) else 0.0)
 
-		consigne = [velocity_input * Config.vitesse_m_s_par_unite_pwm, direction_input]
+		consigne = [velocity_input * consigne_manuelle * Config.vitesse_m_s_par_unite_pwm, direction_input]
 	else:
 		match wall_state:
 			WallState.FOLLOW_LINE:
