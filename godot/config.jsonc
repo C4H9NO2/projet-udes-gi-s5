@@ -3,7 +3,7 @@
 
 	"acceleration_max_m_s2": 0.32,
 	// v_max = `overspeed_ratio` * v_min (v_min étant la vitesse max permise par `acceleration_max_m_s2` et `angle_braquage_max_deg`
-	"overspeed_ratio": 1.13,
+	"overspeed_ratio": 1.15,
 	// Temps entre le moment où la voiture perd la ligne et le moment où elle braque à fond.
 	"temps_saturation_perte_s": 0.2,
 	"steer_p_gain": 0.22,
@@ -11,12 +11,12 @@
 	/// --- CONTOURNEMENT D'OBSTACLES
 
 	// Contournement d'obstacle (distances en mètres)
-	"distance_arret": 0.25,
+	"distance_arret": 0.15,
 	// Temps d'arrêt avant le recul pour laisser la bille se stabiliser
-	"temps_pause_avant_recul": 100000.5,
+	"temps_pause_avant_recul": 100000000.2,
 	"distance_recul_m": 0.20,
-	"largeur_obstacle_m": 0.10,
-	"profondeur_obstacle_m": 0.04,
+	"largeur_obstacle_m": 0.15,
+	"profondeur_obstacle_m": 0.17,
 	// Marges de contournement d'obstacle.
 	// x = marge latérale sur le côté de l'obstacle
 	"marge_contournement_x_m": 0.10,

@@ -334,16 +334,16 @@ layout_mode = 2
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_colors/font_color = Color(1, 1, 1, 1)
 theme_override_constants/outline_size = 5
-text = "Cacher les graphiques"
 button_pressed = true
+text = "Cacher les graphiques"
 
 [node name="VBoxGraphes" type="VBoxContainer" parent="Graphes/SectionGraphiques/VBoxGraphiques"]
 layout_mode = 2
 theme_override_constants/separation = 4
 
 [node name="GrapheAcceleration" type="Control" parent="Graphes/SectionGraphiques/VBoxGraphiques/VBoxGraphes"]
-custom_minimum_size = Vector2(0, 208)
 clip_contents = true
+custom_minimum_size = Vector2(0, 208)
 layout_mode = 2
 size_flags_horizontal = 3
 mouse_filter = 2
@@ -352,8 +352,8 @@ chemin_soucoupe = NodePath("/root/Main/PiCar/position_bille")
 chemin_voiture = NodePath("/root/Main/PiCar")
 
 [node name="GrapheVitesse" type="Control" parent="Graphes/SectionGraphiques/VBoxGraphiques/VBoxGraphes"]
-custom_minimum_size = Vector2(0, 208)
 clip_contents = true
+custom_minimum_size = Vector2(0, 208)
 layout_mode = 2
 size_flags_horizontal = 3
 mouse_filter = 2
@@ -363,8 +363,8 @@ chemin_soucoupe = NodePath("/root/Main/PiCar/position_bille")
 chemin_voiture = NodePath("/root/Main/PiCar")
 
 [node name="GrapheVitesseVoiture" type="Control" parent="Graphes/SectionGraphiques/VBoxGraphiques/VBoxGraphes"]
-custom_minimum_size = Vector2(0, 208)
 clip_contents = true
+custom_minimum_size = Vector2(0, 208)
 layout_mode = 2
 size_flags_horizontal = 3
 mouse_filter = 2
@@ -374,8 +374,8 @@ chemin_soucoupe = NodePath("/root/Main/PiCar/position_bille")
 chemin_voiture = NodePath("/root/Main/PiCar")
 
 [node name="GrapheSuiviLigne" type="Control" parent="Graphes/SectionGraphiques/VBoxGraphiques/VBoxGraphes"]
-custom_minimum_size = Vector2(0, 208)
 clip_contents = true
+custom_minimum_size = Vector2(0, 208)
 layout_mode = 2
 size_flags_horizontal = 3
 mouse_filter = 2

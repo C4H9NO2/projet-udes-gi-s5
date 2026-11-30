@@ -155,6 +155,7 @@ func _physics_process(delta):
 	else:
 		match wall_state:
 			WallState.FOLLOW_LINE:
+				print(distance_obstacle)
 				if distance_obstacle < seuil_slow_down:
 					wall_state = WallState.SLOW_DOWN
 					consigne = _slow_down(distance_obstacle, capteurs_ligne, delta)
@@ -162,6 +163,7 @@ func _physics_process(delta):
 					consigne = _follow_line(capteurs_ligne, delta)
 
 			WallState.SLOW_DOWN:
+				print(distance_obstacle)
 				consigne = _slow_down(distance_obstacle, capteurs_ligne, delta)
 
 			WallState.WAIT_BALL:
@@ -282,7 +284,7 @@ func _follow_line(capteurs_ligne, delta) -> Array:
 			derniere_position_filtree = position_filtree
 			derivee_filtree = lerp(derivee_filtree, taux, 1.0 - exp(-10.0 * delta))
 
-		direction_cible = clampf(Config.steer_p_gain * position_filtree + 0.02 * derivee_filtree, -1.0, 1.0)
+		direction_cible = clampf(Config.steer_p_gain * position_filtree + 0.04 * derivee_filtree, -1.0, 1.0)
 		vitesse_cible = v_max
 
 		if nb_capteurs_actifs >= 4:
@@ -290,22 +292,22 @@ func _follow_line(capteurs_ligne, delta) -> Array:
 	else:
 		temps_derniere_position_mesuree += delta
 
-		if is_zero_approx(derniere_position_mesuree):
+		#if is_zero_approx(derniere_position_mesuree):
+			#perte_active = true
+			#if temps_derniere_position_mesuree >= 0.1:
+			#	vitesse_cible = 0.0
+			#else:
+			#	vitesse_cible = v_max
+		#else:
+		if not perte_active:
 			perte_active = true
-			if temps_derniere_position_mesuree >= 0.05:
-				vitesse_cible = 0.0
-			else:
-				vitesse_cible = v_max
-		else:
-			if not perte_active:
-				perte_active = true
-				cible_perte = signf(derniere_position_mesuree)
-				direction_perte = clampf(direction_consigne, -1.0, 1.0)
-				pente_perte = absf(cible_perte - direction_perte) / maxf(Config.temps_saturation_perte, 0.001)
+			cible_perte = signf(derniere_position_mesuree)
+			direction_perte = clampf(direction_consigne, -1.0, 1.0)
+			pente_perte = absf(cible_perte - direction_perte) / maxf(Config.temps_saturation_perte, 0.001)
 
-			direction_perte = move_toward(direction_perte, cible_perte, pente_perte * delta)
-			direction_cible = direction_perte
-			vitesse_cible = v_max
+		direction_perte = move_toward(direction_perte, cible_perte, pente_perte * delta)
+		direction_cible = direction_perte
+		vitesse_cible = v_max
 
 	return [vitesse_cible, direction_cible]
 
