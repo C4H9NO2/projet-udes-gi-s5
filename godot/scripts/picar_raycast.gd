@@ -220,7 +220,7 @@ func _lire_capteur_distance() -> float:
 		# On l'inverse pour retrouver la distance réelle, puis on convertit en mètres.
 		var distance_reelle_cm := 1.012067 * distance_mesuree_cm - 3.497081
 		var distance := maxf(distance_reelle_cm, 0.0) / 100.0
-		if is_finite(derniere_distance_valide) and absf(distance - derniere_distance_valide) > 0.05:
+		if is_finite(derniere_distance_valide) and absf(distance - derniere_distance_valide) > 1:
 			return derniere_distance_valide
 		derniere_distance_valide = distance
 		return distance
@@ -320,7 +320,7 @@ func _slow_down(distance_obstacle: float, capteurs_ligne: Array, delta: float) -
 	var vitesse_cible := 0.0
 	if is_finite(d_restant) and d_restant > ARRET_TOLERANCE:
 		var vitesse_profil := sqrt(2.0 * FREINAGE_RATIO * Config.accel_max * d_restant)
-		vitesse_cible = minf(v_max, minf(vitesse_profil, 2.0 * d_restant))
+		vitesse_cible = minf(v_max, minf(vitesse_profil, d_restant))
 
 	if d_restant <= ARRET_TOLERANCE and absf(vitesse) < 0.002:
 		temps_arret_ecoule = 0.0

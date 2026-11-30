@@ -1,9 +1,16 @@
 {
 	// --- VITESSE ET TRAJECTOIRE ---
 
+	//Normal
 	"acceleration_max_m_s2": 0.32,
 	// v_max = `overspeed_ratio` * v_min (v_min étant la vitesse max permise par `acceleration_max_m_s2` et `angle_braquage_max_deg`
 	"overspeed_ratio": 1.15,
+	//Rapide
+	//"acceleration_max_m_s2": 0.37,
+	//"overspeed_ratio": 1.45,
+	//Lent
+	//"acceleration_max_m_s2": 0.3,
+	//"overspeed_ratio": 1,
 	// Temps entre le moment où la voiture perd la ligne et le moment où elle braque à fond.
 	"temps_saturation_perte_s": 0.2,
 	"steer_p_gain": 0.22,
@@ -32,5 +39,5 @@
 	// Correction de l'angle de braquage pour compenser le fait que la voiture ne va pas tout droit
 	"trim_direction_deg": -8.8,
 	"angle_braquage_max_deg": 45,
-	"frequence_envoi_commande_hz": 50
+	"frequence_envoi_commande_hz": 5
 }
