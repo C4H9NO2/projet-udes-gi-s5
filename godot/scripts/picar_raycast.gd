@@ -34,12 +34,10 @@ var roue_ar_d: Node3D = null
 const EMPATTEMENT = 0.142				# distance entre les essieux (m)
 const RAYON_ROUE = 0.0325				# rayon des roues (m) 
 const VOIE = 0.11						# distance entre les centres des roues gauche/droite (m)
-const LARGEUR_VOITURE = 0.136			# largeur roues incluses (m) 
 const X_ROUE_G = -VOIE * 0.5			# position en x du centre de la roue gauche (m)
 const X_ROUE_D = VOIE * 0.5				# position en x du centre de la roue droite (m)
-const DISTANCE_CAPTEUR_ESSIEU = 0.182	# capteur ultrasons devant l'essieu arrière (m)
-const DISTANCE_CAPTEUR_PARE_CHOCS = 0.035
-const DISTANCE_ARRIERE_ESSIEU = 0.04	# point le plus arrière de la voiture derrière l'essieu arrière (m)
+const FREINAGE_RATIO = 0.6				# ratio de Config.acceleration_max_m_s2, accélération maximale visée pour le freinage devant un obstacle
+const ARRET_TOLERANCE = 0.005
 
 # --- Vitesse et direction actuels ---
 var vitesse := 0.0 		# en m/s
@@ -48,13 +46,9 @@ var direction_consigne := 0.0	# direction demandée avant les contraintes
 var v_min := 0.0  		# vitesse dans le virage le plus serré (m/s)
 var v_max := 0.0  		# vitesse maximale en ligne droite (m/s)
 var theta_max := 0.0  	# angle de braquage maximal (rad)
+var seuil_slow_down := 0.0
 
 # --- Paramètres du suivi de ligne ---
-const LINE_FILTER = 18.0	# fréquence de coupure du filtre de position (rad/s)
-const RATE_FILTER = 10.0	# fréquence de coupure du filtre de dérivée de la position (rad/s)
-const STEER_D_GAIN = 0.02	# amortissement (unités de braquage par unité de dérivée de la position/s)
-const NB_CAPTEURS_ARRET = 4	# nombre de capteurs actifs qui déclenche l'arrêt (ligne perpendiculaire)
-const DUREE_CONFIRMATION_PERTE_CENTREE = 0.05	# délai avant arrêt si la ligne est perdue au centre (s)
 
 # --- Variables issues des capteurs ---
 var position_brute := NAN						# moyenne des capteurs actifs (unités capteur), NAN si aucun
@@ -68,6 +62,7 @@ var perte_active := false
 var direction_perte := 0.0
 var cible_perte := 0.0
 var pente_perte := 0.0
+var derniere_distance_valide := INF
 
 # --- Contournement d'obstacle ---
 var cote := -1.0				# signe de direction_cible pour tourner vers le côté du contournement
@@ -101,6 +96,8 @@ func _ready():
 
 	# -- Calculs préliminaires pour le contournement d'obstacle --
 
+	seuil_slow_down = Config.distance_arret + (v_max * v_max) / (2.0 * FREINAGE_RATIO * maxf(Config.accel_max, 0.001)) + 0.05
+
 	# +1 si on contourne à gauche, -1 si on contourne à droite
 	cote = -signf(Config.direction_contournerment)
 	if cote == 0.0:
@@ -108,10 +105,10 @@ func _ready():
 
 	# Géométrie fixe du contournement : elle ne dépend que de la config.
 	# Décalage latéral : demi-largeur de l'obstacle + marge latérale + demi-largeur réelle de la voiture.
-	y_cible = maxf(Config.largeur_obstacle * 0.5 + Config.marge_contournement_x + LARGEUR_VOITURE * 0.5, 0.01)
+	y_cible = maxf(Config.largeur_obstacle * 0.5 + Config.marge_contournement_x + 0.136 * 0.5, 0.01)
 
 	# Distance totale entre l'essieu arrière au début du S et la face avant de l'obstacle.
-	x_obstacle = maxf(Config.distance_arret + DISTANCE_CAPTEUR_ESSIEU + DISTANCE_CAPTEUR_PARE_CHOCS + Config.distance_recul, 0.05)
+	x_obstacle = maxf(Config.distance_arret + 0.182 + 0.035 + Config.distance_recul, 0.05)
 
 	# Marge longitudinale : le S se termine avant l'obstacle ; le reste est parcouru tout droit.
 	var marge_y := maxf(Config.marge_contournement_y, 0.0)
@@ -158,7 +155,7 @@ func _physics_process(delta):
 	else:
 		match wall_state:
 			WallState.FOLLOW_LINE:
-				if distance_obstacle < Config.distance_arret * 2.0:
+				if distance_obstacle < seuil_slow_down:
 					wall_state = WallState.SLOW_DOWN
 					consigne = _slow_down(distance_obstacle, capteurs_ligne, delta)
 				else:
@@ -214,13 +211,17 @@ func _lire_capteur_distance() -> float:
 	if _is_car_connected():
 		# La voiture envoie la distance mesurée en centimètres.
 		var distance_mesuree_cm := float(nfsm.data_received.get("distance", -1.0))
-		if distance_mesuree_cm < 0.0:
-			return INF
+		if distance_mesuree_cm <= 0.0:
+			return derniere_distance_valide
 		# Régression mesurée sur le capteur réel, en centimètres :
 		# mesure = 0.988077 * distance_réelle + 3.455385
 		# On l'inverse pour retrouver la distance réelle, puis on convertit en mètres.
 		var distance_reelle_cm := 1.012067 * distance_mesuree_cm - 3.497081
-		return maxf(distance_reelle_cm, 0.0) / 100.0
+		var distance := maxf(distance_reelle_cm, 0.0) / 100.0
+		if is_finite(derniere_distance_valide) and absf(distance - derniere_distance_valide) > 0.05:
+			return derniere_distance_valide
+		derniere_distance_valide = distance
+		return distance
 	else:
 		if not ray.is_colliding():
 			return INF
@@ -274,24 +275,24 @@ func _follow_line(capteurs_ligne, delta) -> Array:
 			derivee_filtree = 0.0
 			reinitialiser_suivi = false
 		else:
-			var alpha := 1.0 - exp(-LINE_FILTER * delta)
+			var alpha := 1.0 - exp(-18.0 * delta)
 			position_filtree = lerp(position_filtree, position_mesuree, alpha)
 
 			var taux := (position_filtree - derniere_position_filtree) / maxf(delta, 0.0001)
 			derniere_position_filtree = position_filtree
-			derivee_filtree = lerp(derivee_filtree, taux, 1.0 - exp(-RATE_FILTER * delta))
+			derivee_filtree = lerp(derivee_filtree, taux, 1.0 - exp(-10.0 * delta))
 
-		direction_cible = clampf(Config.steer_p_gain * position_filtree + STEER_D_GAIN * derivee_filtree, -1.0, 1.0)
+		direction_cible = clampf(Config.steer_p_gain * position_filtree + 0.02 * derivee_filtree, -1.0, 1.0)
 		vitesse_cible = v_max
 
-		if nb_capteurs_actifs >= NB_CAPTEURS_ARRET:
+		if nb_capteurs_actifs >= 4:
 			vitesse_cible = 0.0
 	else:
 		temps_derniere_position_mesuree += delta
 
 		if is_zero_approx(derniere_position_mesuree):
 			perte_active = true
-			if temps_derniere_position_mesuree >= DUREE_CONFIRMATION_PERTE_CENTREE:
+			if temps_derniere_position_mesuree >= 0.05:
 				vitesse_cible = 0.0
 			else:
 				vitesse_cible = v_max
@@ -313,13 +314,13 @@ func _slow_down(distance_obstacle: float, capteurs_ligne: Array, delta: float) -
 	# On continue de suivre la ligne pendant le freinage.
 	var consigne_ligne = _follow_line(capteurs_ligne, delta)
 
-	# Vitesse qui permet de s'arrêter exactement à `distance_arret` en freinant à a_max.
 	var d_restant := distance_obstacle - Config.distance_arret
 	var vitesse_cible := 0.0
-	if is_finite(d_restant) and d_restant > 0.0:
-		vitesse_cible = minf(v_max, sqrt(2.0 * Config.accel_max * d_restant))
+	if is_finite(d_restant) and d_restant > ARRET_TOLERANCE:
+		var vitesse_profil := sqrt(2.0 * FREINAGE_RATIO * Config.accel_max * d_restant)
+		vitesse_cible = minf(v_max, minf(vitesse_profil, 2.0 * d_restant))
 
-	if d_restant <= 0.0 and absf(vitesse) < 0.002:
+	if d_restant <= ARRET_TOLERANCE and absf(vitesse) < 0.002:
 		temps_arret_ecoule = 0.0
 		wall_state = WallState.WAIT_BALL
 
@@ -382,7 +383,7 @@ func _obstacle_turn_in(delta: float) -> Array:
 func _obstacle_pass(delta: float) -> Array:
 	# On parcourt tout droit la marge longitudinale restante, puis la profondeur
 	# de l'obstacle et le porte-à-faux arrière.
-	var x_passage: float = x_obstacle + Config.profondeur_obstacle + DISTANCE_ARRIERE_ESSIEU
+	var x_passage: float = x_obstacle + Config.profondeur_obstacle + 0.04
 	if x_contournement >= x_passage:
 		wall_state = WallState.OBSTACLE_RETURN
 		return [v_min, 0.0]
@@ -601,6 +602,7 @@ func reinitialiser() -> void:
 	direction_perte = 0.0
 	cible_perte = 0.0
 	pente_perte = 0.0
+	derniere_distance_valide = INF
 
 	# Réinitialisation de l'odométrie du contournement.
 	distance_recul_parcourue = 0.0
