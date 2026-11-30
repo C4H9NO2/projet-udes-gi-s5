@@ -38,11 +38,13 @@ const LARGEUR_VOITURE = 0.136			# largeur roues incluses (m)
 const X_ROUE_G = -VOIE * 0.5			# position en x du centre de la roue gauche (m)
 const X_ROUE_D = VOIE * 0.5				# position en x du centre de la roue droite (m)
 const DISTANCE_CAPTEUR_ESSIEU = 0.182	# capteur ultrasons devant l'essieu arrière (m)
+const DISTANCE_CAPTEUR_PARE_CHOCS = 0.035
 const DISTANCE_ARRIERE_ESSIEU = 0.04	# point le plus arrière de la voiture derrière l'essieu arrière (m)
 
 # --- Vitesse et direction actuels ---
 var vitesse := 0.0 		# en m/s
 var direction := 0.0 	# entre -1 et 1
+var direction_consigne := 0.0	# direction demandée avant les contraintes
 var v_min := 0.0  		# vitesse dans le virage le plus serré (m/s)
 var v_max := 0.0  		# vitesse maximale en ligne droite (m/s)
 var theta_max := 0.0  	# angle de braquage maximal (rad)
@@ -50,17 +52,22 @@ var theta_max := 0.0  	# angle de braquage maximal (rad)
 # --- Paramètres du suivi de ligne ---
 const LINE_FILTER = 18.0	# fréquence de coupure du filtre de position (rad/s)
 const RATE_FILTER = 10.0	# fréquence de coupure du filtre de dérivée de la position (rad/s)
-const STEER_P_GAIN = 0.35	# braquage par unité de position (0.5 = ancien mapping capteur 1)
-const STEER_D_GAIN = 0.070	# amortissement (unités de braquage par unité de dérivée de la position/s)
+const STEER_D_GAIN = 0.02	# amortissement (unités de braquage par unité de dérivée de la position/s)
 const NB_CAPTEURS_ARRET = 4	# nombre de capteurs actifs qui déclenche l'arrêt (ligne perpendiculaire)
+const DUREE_CONFIRMATION_PERTE_CENTREE = 0.05	# délai avant arrêt si la ligne est perdue au centre (s)
 
 # --- Variables issues des capteurs ---
+var position_brute := NAN						# moyenne des capteurs actifs (unités capteur), NAN si aucun
 var position_filtree := 0.0						# position de la ligne (+2 à -2) lissée par un filtre passe-bas
 var derniere_position_filtree := 0.0			# utile pour calculer la dérivée
 var derivee_filtree := 0.0						# dérivée filtrée de la position
 var derniere_position_mesuree := 0.0			# utile pour savoir de quel côté la ligne était avant d'être perdue
 var temps_derniere_position_mesuree := 0.0		# utile pour savoir depuis combien de temps la ligne est perdue
 var reinitialiser_suivi := false				# réinitialise les filtres au retour sur la ligne
+var perte_active := false
+var direction_perte := 0.0
+var cible_perte := 0.0
+var pente_perte := 0.0
 
 # --- Contournement d'obstacle ---
 var cote := -1.0				# signe de direction_cible pour tourner vers le côté du contournement
@@ -104,7 +111,7 @@ func _ready():
 	y_cible = maxf(Config.largeur_obstacle * 0.5 + Config.marge_contournement_x + LARGEUR_VOITURE * 0.5, 0.01)
 
 	# Distance totale entre l'essieu arrière au début du S et la face avant de l'obstacle.
-	x_obstacle = maxf(Config.distance_arret + DISTANCE_CAPTEUR_ESSIEU + Config.distance_recul, 0.05)
+	x_obstacle = maxf(Config.distance_arret + DISTANCE_CAPTEUR_ESSIEU + DISTANCE_CAPTEUR_PARE_CHOCS + Config.distance_recul, 0.05)
 
 	# Marge longitudinale : le S se termine avant l'obstacle ; le reste est parcouru tout droit.
 	var marge_y := maxf(Config.marge_contournement_y, 0.0)
@@ -137,6 +144,7 @@ func _physics_process(delta):
 
 	var distance_obstacle = _lire_capteur_distance()
 	var capteurs_ligne = _lire_capteurs_ligne()
+	position_brute = _calculer_position_brute(capteurs_ligne)
 
 	var consigne := [0.0, 0.0]
 
@@ -183,6 +191,8 @@ func _physics_process(delta):
 			WallState.OBSTACLE_ALIGN:
 				consigne = _obstacle_align(capteurs_ligne, delta)
 
+	direction_consigne = consigne[1]
+
 	if bypass_contraintes:
 		vitesse = consigne[0]
 		direction = consigne[1]
@@ -225,57 +235,76 @@ func _lire_capteurs_ligne() -> Array:
 	else:
 		return lfs.line_follower_array
 
-# Suivi de ligne. Retourne [vitesse_cible, direction_cible].
-func _follow_line(capteurs_ligne, delta) -> Array:
-	# La position mesurée va de -2 à 2 suivant le capteur actif.
-	# On prend le barycentre si plusieurs capteurs sont actifs en même temps :
+# Retourne le barycentre des capteurs actifs, ou NAN si aucun capteur ne voit la ligne.
+func _calculer_position_brute(capteurs_ligne: Array) -> float:
 	var somme := 0.0
 	var nb_capteurs_actifs := 0
 	for i in 5:
 		if capteurs_ligne[i]:
-			somme += 2 - i 
+			somme += 2 - i
+			nb_capteurs_actifs += 1
+	if nb_capteurs_actifs == 0:
+		return NAN
+	return somme / nb_capteurs_actifs
+
+# Suivi de ligne. Retourne [vitesse_cible, direction_cible].
+func _follow_line(capteurs_ligne, delta) -> Array:
+	var somme := 0.0
+	var nb_capteurs_actifs := 0
+	for i in 5:
+		if capteurs_ligne[i]:
+			somme += 2 - i
 			nb_capteurs_actifs += 1
 
-	var position_mesuree := 0.0
+	var direction_cible := 0.0
+	var vitesse_cible := 0.0
 
-	# Si on est sur la ligne, on calcule le barycentre
 	if nb_capteurs_actifs > 0:
-		position_mesuree = somme / nb_capteurs_actifs
+		var position_mesuree := somme / nb_capteurs_actifs
 		derniere_position_mesuree = position_mesuree
 		temps_derniere_position_mesuree = 0.0
 
-	# Si on a perdu la ligne, on considère qu'elle est du côté où elle était la dernière fois qu'on la vue, et on augmente progressivement l'écart pour simuler un écart de trajectoire.
+		if perte_active:
+			perte_active = false
+			reinitialiser_suivi = true
+
+		if reinitialiser_suivi:
+			position_filtree = position_mesuree
+			derniere_position_filtree = position_mesuree
+			derivee_filtree = 0.0
+			reinitialiser_suivi = false
+		else:
+			var alpha := 1.0 - exp(-LINE_FILTER * delta)
+			position_filtree = lerp(position_filtree, position_mesuree, alpha)
+
+			var taux := (position_filtree - derniere_position_filtree) / maxf(delta, 0.0001)
+			derniere_position_filtree = position_filtree
+			derivee_filtree = lerp(derivee_filtree, taux, 1.0 - exp(-RATE_FILTER * delta))
+
+		direction_cible = clampf(Config.steer_p_gain * position_filtree + STEER_D_GAIN * derivee_filtree, -1.0, 1.0)
+		vitesse_cible = v_max
+
+		if nb_capteurs_actifs >= NB_CAPTEURS_ARRET:
+			vitesse_cible = 0.0
 	else:
 		temps_derniere_position_mesuree += delta
-		var signe := signf(derniere_position_mesuree)
-		if signe == 0.0:
-			signe = signf(direction)
-		position_mesuree = signe * min(2.0 + temps_derniere_position_mesuree * 20.0, 4.0)
 
-	if reinitialiser_suivi:
-		position_filtree = position_mesuree
-		derniere_position_filtree = position_mesuree
-		derivee_filtree = 0.0
-		reinitialiser_suivi = false
-	else:
-		# Filtrage passe bas pour lisser les mesures
-		var alpha := 1.0 - exp(-LINE_FILTER * delta)
-		position_filtree = lerp(position_filtree, position_mesuree, alpha)
+		if is_zero_approx(derniere_position_mesuree):
+			perte_active = true
+			if temps_derniere_position_mesuree >= DUREE_CONFIRMATION_PERTE_CENTREE:
+				vitesse_cible = 0.0
+			else:
+				vitesse_cible = v_max
+		else:
+			if not perte_active:
+				perte_active = true
+				cible_perte = signf(derniere_position_mesuree)
+				direction_perte = clampf(direction_consigne, -1.0, 1.0)
+				pente_perte = absf(cible_perte - direction_perte) / maxf(Config.temps_saturation_perte, 0.001)
 
-		# On calcule la dérivée filtrée, pour amortir les oscillations
-		var taux := (position_filtree - derniere_position_filtree) / maxf(delta, 0.0001)
-		derniere_position_filtree = position_filtree
-		derivee_filtree = lerp(derivee_filtree, taux, 1.0 - exp(-RATE_FILTER * delta))
-
-	# Braquage proportionnel à l'écart latéral, amorti par sa dérivée (PD)
-	var direction_cible: float = STEER_P_GAIN * position_filtree + STEER_D_GAIN * derivee_filtree
-	direction_cible = clampf(direction_cible, -1.0, 1.0)
-
-	var vitesse_cible: float = v_max
-
-	# Presque tous les capteurs actifs -> arrêt (fin de piste)
-	if nb_capteurs_actifs >= NB_CAPTEURS_ARRET:
-		vitesse_cible = 0.0
+			direction_perte = move_toward(direction_perte, cible_perte, pente_perte * delta)
+			direction_cible = direction_perte
+			vitesse_cible = v_max
 
 	return [vitesse_cible, direction_cible]
 
@@ -558,14 +587,20 @@ func reinitialiser() -> void:
 	# Arrêt immédiat.
 	vitesse = 0.0
 	direction = 0.0
+	direction_consigne = 0.0
 
 	# Réinitialisation des filtres du suivi de ligne.
+	position_brute = NAN
 	position_filtree = 0.0
 	derniere_position_filtree = 0.0
 	derivee_filtree = 0.0
 	derniere_position_mesuree = 0.0
 	temps_derniere_position_mesuree = 0.0
 	reinitialiser_suivi = true
+	perte_active = false
+	direction_perte = 0.0
+	cible_perte = 0.0
+	pente_perte = 0.0
 
 	# Réinitialisation de l'odométrie du contournement.
 	distance_recul_parcourue = 0.0

@@ -1,29 +1,36 @@
 {
-	// Temps avant que la voiture commence à bouger
-	"delai_depart_s": 2.0,
+	// --- VITESSE ET TRAJECTOIRE ---
 
-	"acceleration_max_m_s2": 0.30,
+	"acceleration_max_m_s2": 0.32,
 	// v_max = `overspeed_ratio` * v_min (v_min étant la vitesse max permise par `acceleration_max_m_s2` et `angle_braquage_max_deg`
-	"overspeed_ratio": 1.05,
+	"overspeed_ratio": 1.13,
+	// Temps entre le moment où la voiture perd la ligne et le moment où elle braque à fond.
+	"temps_saturation_perte_s": 0.2,
+	"steer_p_gain": 0.22,
 	
-	"angle_braquage_max_deg": 45,
-	// Correction de l'angle de braquage pour compenser le fait que la voiture ne va pas tout droit
-	"trim_direction_deg": -8.8,
-	
+	/// --- CONTOURNEMENT D'OBSTACLES
+
 	// Contournement d'obstacle (distances en mètres)
 	"distance_arret": 0.20,
 	// Temps d'arrêt avant le recul pour laisser la bille se stabiliser
-	"temps_pause_avant_recul": 0.5,
+	"temps_pause_avant_recul": 100000.5,
 	"distance_recul_m": 0.20,
 	"largeur_obstacle_m": 0.10,
 	"profondeur_obstacle_m": 0.04,
 	// Marges de contournement d'obstacle.
 	// x = marge latérale sur le côté de l'obstacle
-	"marge_contournement_x_m": 0.05,
+	"marge_contournement_x_m": 0.10,
 	// y = marge longitudinale : plus elle est grande, plus le S est serré et se termine en avance par rapport à l'obstacle
-	"marge_contournement_y_m": 0.05,
+	"marge_contournement_y_m": 0.10,
 	"angle_retour_ligne_deg": 40.0,
-	"direction_contournerment": -1,
+	"direction_contournerment": 1,
 
+	// --- AUTRES ---
+
+	// Temps avant que la voiture commence à bouger
+	"delai_depart_s": 2.0,
+	// Correction de l'angle de braquage pour compenser le fait que la voiture ne va pas tout droit
+	"trim_direction_deg": -8.8,
+	"angle_braquage_max_deg": 45,
 	"frequence_envoi_commande_hz": 50
 }

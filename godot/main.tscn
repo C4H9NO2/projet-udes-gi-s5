@@ -313,7 +313,7 @@ anchor_right = 1.0
 offset_left = -468.0
 offset_top = 8.0
 offset_right = -8.0
-offset_bottom = 718.0
+offset_bottom = 940.0
 grow_horizontal = 0
 theme_override_styles/panel = SubResource("StyleBoxFlat_section")
 
@@ -370,6 +370,17 @@ size_flags_horizontal = 3
 mouse_filter = 2
 script = ExtResource("12_graphe")
 type_graphe = 2
+chemin_soucoupe = NodePath("/root/Main/PiCar/position_bille")
+chemin_voiture = NodePath("/root/Main/PiCar")
+
+[node name="GrapheSuiviLigne" type="Control" parent="Graphes/SectionGraphiques/VBoxGraphiques/VBoxGraphes"]
+custom_minimum_size = Vector2(0, 208)
+clip_contents = true
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+script = ExtResource("12_graphe")
+type_graphe = 3
 chemin_soucoupe = NodePath("/root/Main/PiCar/position_bille")
 chemin_voiture = NodePath("/root/Main/PiCar")
 

@@ -1,7 +1,7 @@
 extends Control
 
 # Graphiques temps réel de la soucoupe et de la voiture.
-# Le même script sert aux trois panneaux ; le type se règle dans l'inspecteur.
+# Le même script sert aux panneaux ; le type se règle dans l'inspecteur.
 # L'accélération est estimée empiriquement en dérivant deux fois la position
 # de la soucoupe (node "position_bille" de la voiture), à une fréquence réglable.
 
@@ -9,6 +9,7 @@ enum TypeGraphe {
 	ACCELERATION,
 	VITESSE_SOUCOUPE,
 	VITESSE_VOITURE,
+	SUIVI_LIGNE,
 }
 
 @export var type_graphe := TypeGraphe.ACCELERATION
@@ -23,6 +24,7 @@ enum TypeGraphe {
 const TITRE_ACCELERATION := "Accélération de la soucoupe (m/s²)"
 const TITRE_VITESSE_SOUCOUPE := "Vitesse de la soucoupe (m/s)"
 const TITRE_VITESSE_VOITURE := "Vitesse de la voiture (m/s)"
+const TITRE_SUIVI_LIGNE := "Suivi de ligne"
 
 const COULEUR_FOND := Color(0.04, 0.04, 0.06, 0.78)
 const COULEUR_GRILLE := Color(1.0, 1.0, 1.0, 0.10)
@@ -36,10 +38,16 @@ const COULEUR_VITESSE_SOUCOUPE := Color(0.40, 0.90, 0.60, 0.95)
 const COULEUR_VITESSE_VOITURE := Color(0.55, 0.65, 1.0, 0.95)
 const COULEUR_V_MIN := Color(0.35, 0.80, 1.0, 0.85)
 const COULEUR_V_MAX := Color(1.0, 0.33, 0.33, 0.90)
+const COULEUR_POS_BRUTE := Color(0.72, 0.72, 0.78, 0.70)
+const COULEUR_POS_FILTREE := Color(0.40, 0.90, 0.60, 0.95)
+const COULEUR_DIR_CONSIGNE := Color(1.0, 0.72, 0.25, 0.95)
+const COULEUR_DIR_CONTRAINTE := Color(0.35, 0.80, 1.0, 0.95)
 
 const MARGE_GAUCHE := 40.0
 const MARGE_HAUT := 40.0
+const MARGE_HAUT_SUIVI := 48.0
 const MARGE_DROITE := 8.0
+const MARGE_DROITE_SUIVI := 34.0
 const MARGE_BAS := 12.0
 const TAILLE_POLICE := 11
 const TAILLE_POLICE_TITRE := 13
@@ -58,9 +66,14 @@ var _a_lon := PackedFloat32Array()
 var _a_lat := PackedFloat32Array()
 var _v := PackedFloat32Array()
 var _v_voiture := PackedFloat32Array()
+var _pos_brute := PackedFloat32Array()
+var _pos_filtree := PackedFloat32Array()
+var _dir_consigne := PackedFloat32Array()
+var _dir_contrainte := PackedFloat32Array()
 
 var _v_min := 0.0
 var _v_max := 0.0
+var _trim_deg := 0.0
 
 
 func _ready() -> void:
@@ -78,9 +91,10 @@ func _ready() -> void:
 		if v_max_prop != null:
 			_v_max = float(v_max_prop)
 
-	if accel_max <= 0.0:
-		var config := get_node_or_null("/root/Config")
-		if config != null:
+	var config := get_node_or_null("/root/Config")
+	if config != null:
+		_trim_deg = float(config.trim_direction_deg)
+		if accel_max <= 0.0:
 			accel_max = float(config.accel_max)
 
 
@@ -119,18 +133,39 @@ func _physics_process(delta: float) -> void:
 	var avant := -_soucoupe.global_transform.basis.z.normalized()
 	var lateral := _soucoupe.global_transform.basis.x.normalized()
 	var vitesse_voiture := 0.0
+	var position_brute := NAN
+	var position_filtree := 0.0
+	var direction_consigne := 0.0
+	var direction_contrainte := 0.0
 	if _voiture != null:
-		vitesse_voiture = float(_voiture.get("vitesse"))
-	_ajouter_echantillon(accel.length(), accel.dot(avant), accel.dot(lateral), vitesse.length(), vitesse_voiture)
+		vitesse_voiture = _lire_float(_voiture, "vitesse", 0.0)
+		position_brute = _lire_float(_voiture, "position_brute", NAN)
+		position_filtree = _lire_float(_voiture, "position_filtree", 0.0)
+		direction_consigne = _lire_float(_voiture, "direction_consigne", 0.0)
+		direction_contrainte = _lire_float(_voiture, "direction", 0.0)
+	_ajouter_echantillon(accel.length(), accel.dot(avant), accel.dot(lateral), vitesse.length(), vitesse_voiture,
+		position_brute, position_filtree, direction_consigne, direction_contrainte)
 
 
-func _ajouter_echantillon(a_tot: float, a_lon: float, a_lat: float, v: float, v_voiture: float) -> void:
+func _lire_float(objet: Object, propriete: String, defaut: float) -> float:
+	var valeur = objet.get(propriete)
+	if valeur == null:
+		return defaut
+	return float(valeur)
+
+
+func _ajouter_echantillon(a_tot: float, a_lon: float, a_lat: float, v: float, v_voiture: float,
+		pos_brute: float, pos_filtree: float, dir_consigne: float, dir_contrainte: float) -> void:
 	_t.append(_temps)
 	_a_tot.append(a_tot)
 	_a_lon.append(a_lon)
 	_a_lat.append(a_lat)
 	_v.append(v)
 	_v_voiture.append(v_voiture)
+	_pos_brute.append(pos_brute)
+	_pos_filtree.append(pos_filtree)
+	_dir_consigne.append(dir_consigne)
+	_dir_contrainte.append(dir_contrainte)
 
 	# Purge des échantillons sortis de la fenêtre glissante
 	var debut := 0
@@ -144,6 +179,10 @@ func _ajouter_echantillon(a_tot: float, a_lon: float, a_lat: float, v: float, v_
 		_a_lat = _a_lat.slice(debut)
 		_v = _v.slice(debut)
 		_v_voiture = _v_voiture.slice(debut)
+		_pos_brute = _pos_brute.slice(debut)
+		_pos_filtree = _pos_filtree.slice(debut)
+		_dir_consigne = _dir_consigne.slice(debut)
+		_dir_contrainte = _dir_contrainte.slice(debut)
 
 
 func _process(_delta: float) -> void:
@@ -161,6 +200,8 @@ func _draw() -> void:
 			_dessiner_vitesse_soucoupe(police)
 		TypeGraphe.VITESSE_VOITURE:
 			_dessiner_vitesse_voiture(police)
+		TypeGraphe.SUIVI_LIGNE:
+			_dessiner_suivi_ligne(police)
 
 
 func _dessiner_acceleration(police: Font) -> void:
@@ -230,6 +271,58 @@ func _dessiner_vitesse_voiture(police: Font) -> void:
 		_dessiner_entete(texte, zone, police)
 
 
+func _dessiner_suivi_ligne(police: Font) -> void:
+	_dessiner_titre(TITRE_SUIVI_LIGNE, police)
+
+	var zone := Rect2(
+		MARGE_GAUCHE,
+		MARGE_HAUT_SUIVI,
+		maxf(size.x - MARGE_GAUCHE - MARGE_DROITE_SUIVI, 1.0),
+		maxf(size.y - MARGE_HAUT_SUIVI - MARGE_BAS, 1.0)
+	)
+
+	if absf(_trim_deg) > 0.01:
+		draw_string(police, Vector2(size.x - MARGE_DROITE_SUIVI, 16.0),
+			"trim %.1f°" % _trim_deg, HORIZONTAL_ALIGNMENT_RIGHT,
+			MARGE_DROITE_SUIVI, TAILLE_POLICE, COULEUR_TEXTE)
+
+	_dessiner_grille_suivi(zone, police)
+	_dessiner_courbe(_pos_brute, COULEUR_POS_BRUTE, 1.0, 4.0, zone, true)
+	_dessiner_courbe(_pos_filtree, COULEUR_POS_FILTREE, 1.8, 4.0, zone, true)
+	_dessiner_courbe(_dir_consigne, COULEUR_DIR_CONSIGNE, 1.5, 1.0, zone, true)
+	_dessiner_courbe(_dir_contrainte, COULEUR_DIR_CONTRAINTE, 1.8, 1.0, zone, true)
+
+	var x := 4.0
+	x = _dessiner_legende_item("pos brute", COULEUR_POS_BRUTE, x, 31.0, police)
+	x = _dessiner_legende_item("pos filtrée", COULEUR_POS_FILTREE, x, 31.0, police)
+	x = _dessiner_legende_item("dir consigne", COULEUR_DIR_CONSIGNE, x, 31.0, police)
+	x = _dessiner_legende_item("dir contrainte", COULEUR_DIR_CONTRAINTE, x, 31.0, police)
+
+
+func _dessiner_grille_suivi(zone: Rect2, police: Font) -> void:
+	for i in 5:
+		var fraction := -1.0 + 0.5 * float(i)
+		var y := _y_pour_signe(fraction, 1.0, zone)
+		var couleur := COULEUR_GRILLE
+		var epaisseur := 1.0
+		if i == 2:
+			couleur = Color(1.0, 1.0, 1.0, 0.22)
+			epaisseur = 1.2
+		draw_line(Vector2(zone.position.x, y), Vector2(zone.end.x, y), couleur, epaisseur)
+		draw_string(police, Vector2(4.0, y + 4.0), "%.1f" % (fraction * 4.0),
+			HORIZONTAL_ALIGNMENT_LEFT, -1.0, TAILLE_POLICE, COULEUR_TEXTE)
+		draw_string(police, Vector2(zone.end.x + 4.0, y + 4.0), "%.1f" % fraction,
+			HORIZONTAL_ALIGNMENT_LEFT, -1.0, TAILLE_POLICE, COULEUR_TEXTE)
+
+
+func _dessiner_legende_item(texte: String, couleur: Color, x: float, y: float, police: Font) -> float:
+	draw_line(Vector2(x, y), Vector2(x + 12.0, y), couleur, 2.0)
+	draw_string(police, Vector2(x + 16.0, y + 4.0), texte,
+		HORIZONTAL_ALIGNMENT_LEFT, -1.0, TAILLE_POLICE, couleur)
+	var largeur := police.get_string_size(texte, HORIZONTAL_ALIGNMENT_LEFT, -1.0, TAILLE_POLICE).x
+	return x + 16.0 + largeur + 14.0
+
+
 func _zone() -> Rect2:
 	return Rect2(
 		MARGE_GAUCHE,
@@ -265,18 +358,29 @@ func _dessiner_reference(valeur: float, nom: String, couleur: Color, echelle: fl
 
 
 func _dessiner_courbe(valeurs: PackedFloat32Array, couleur: Color, epaisseur: float,
-		echelle: float, zone: Rect2) -> void:
+		echelle: float, zone: Rect2, signe := false) -> void:
 	if valeurs.size() < 2:
 		return
 
 	var points := PackedVector2Array()
-	points.resize(valeurs.size())
 	var t_debut := _temps - fenetre_s
 	for i in valeurs.size():
+		if is_nan(valeurs[i]):
+			if points.size() >= 2:
+				draw_polyline(points, couleur, epaisseur, true)
+			points.clear()
+			continue
 		var x := zone.position.x + ((_t[i] - t_debut) / fenetre_s) * zone.size.x
-		points[i] = Vector2(x, _y_pour(valeurs[i], echelle, zone))
-	draw_polyline(points, couleur, epaisseur, true)
+		var y := _y_pour_signe(valeurs[i], echelle, zone) if signe else _y_pour(valeurs[i], echelle, zone)
+		points.append(Vector2(x, y))
+	if points.size() >= 2:
+		draw_polyline(points, couleur, epaisseur, true)
 
 
 func _y_pour(valeur: float, echelle: float, zone: Rect2) -> float:
 	return zone.end.y - clampf(valeur / echelle, 0.0, 1.0) * zone.size.y
+
+
+func _y_pour_signe(valeur: float, echelle: float, zone: Rect2) -> float:
+	var fraction := clampf(valeur / echelle, -1.0, 1.0)
+	return zone.position.y + (1.0 - fraction) * 0.5 * zone.size.y

@@ -5,6 +5,8 @@ var donnees: Dictionary = {}
 # Valeurs lues dans config.jsonc
 var delai_depart_s := 3.0
 var overspeed_ratio := 1.1
+var steer_p_gain := 0.15
+var temps_saturation_perte := 0.2
 var accel_max := 0.065
 var distance_arret := 0.13
 var temps_pause_avant_recul := 1.0
@@ -43,6 +45,8 @@ func charger() -> void:
 func _charger_valeurs() -> void:
 	delai_depart_s = float(donnees.get("delai_depart_s", delai_depart_s))
 	overspeed_ratio = float(donnees.get("overspeed_ratio", overspeed_ratio))
+	steer_p_gain = float(donnees.get("steer_p_gain", steer_p_gain))
+	temps_saturation_perte = float(donnees.get("temps_saturation_perte_s", temps_saturation_perte))
 	accel_max = float(donnees.get("acceleration_max_m_s2", accel_max))
 	distance_arret = float(donnees.get("distance_arret", distance_arret))
 	temps_pause_avant_recul = float(donnees.get("temps_pause_avant_recul", temps_pause_avant_recul))
