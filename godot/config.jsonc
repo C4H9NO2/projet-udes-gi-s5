@@ -20,16 +20,16 @@
 	// Contournement d'obstacle (distances en mètres)
 	"distance_arret": 0.15,
 	// Temps d'arrêt avant le recul pour laisser la bille se stabiliser
-	"temps_pause_avant_recul": 1.0,
+	"temps_pause_avant_recul": 1.5,
 	"distance_recul_m": 0.20,
-	"largeur_obstacle_m": 0.14,
-	"profondeur_obstacle_m": 0.03,
+	"largeur_obstacle_m": 0.20,
+	"profondeur_obstacle_m": -0.10,
 	// Marges de contournement d'obstacle.
 	// x = marge latérale sur le côté de l'obstacle
 	"marge_contournement_x_m": 0.03,
 	// y = marge longitudinale : plus elle est grande, plus le S est serré et se termine en avance par rapport à l'obstacle
 	"marge_contournement_y_m": 0.03,
-	"angle_retour_ligne_deg": 40.0,
+	"angle_retour_ligne_deg": 50.0,
 	//+1 si on contourne à gauche, -1 si on contourne à droite
 	"direction_contournerment": 1,
 
@@ -40,5 +40,5 @@
 	// Correction de l'angle de braquage pour compenser le fait que la voiture ne va pas tout droit
 	"trim_direction_deg": -8.8,
 	"angle_braquage_max_deg": 45,
-	"frequence_envoi_commande_hz": 5
+	"frequence_envoi_commande_hz": 50
 }
