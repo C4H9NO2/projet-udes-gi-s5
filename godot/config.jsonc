@@ -20,15 +20,15 @@
 	// Contournement d'obstacle (distances en mètres)
 	"distance_arret": 0.15,
 	// Temps d'arrêt avant le recul pour laisser la bille se stabiliser
-	"temps_pause_avant_recul": 100000000.2,
+	"temps_pause_avant_recul": 1.0,
 	"distance_recul_m": 0.20,
-	"largeur_obstacle_m": 0.15,
-	"profondeur_obstacle_m": 0.17,
+	"largeur_obstacle_m": 0.14,
+	"profondeur_obstacle_m": 0.03,
 	// Marges de contournement d'obstacle.
 	// x = marge latérale sur le côté de l'obstacle
-	"marge_contournement_x_m": 0.10,
+	"marge_contournement_x_m": 0.03,
 	// y = marge longitudinale : plus elle est grande, plus le S est serré et se termine en avance par rapport à l'obstacle
-	"marge_contournement_y_m": 0.10,
+	"marge_contournement_y_m": 0.03,
 	"angle_retour_ligne_deg": 40.0,
 	"direction_contournerment": 1,
 

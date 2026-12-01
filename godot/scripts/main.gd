@@ -18,6 +18,9 @@ func _ready():
 	_label_etat.text = $PiCar.nom_etat()
 	_on_consigne_vitesse_changed($MenuGauche/SectionControleManuel/VBoxControleManuel/HBoxConsigne/le_ConsigneVitesse.text)
 	_on_cacher_graphiques_toggled($Graphes/SectionGraphiques/VBoxGraphiques/cb_CacherGraphiques.button_pressed)
+	if "--localhost" in OS.get_cmdline_args():
+		_cb_localhost.set_pressed_no_signal(true)
+		_on_localhost_toggled(true)
 
 # Called every frame. 'delta' is the elapsed time since the previous frame.
 func _process(delta):
