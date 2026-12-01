@@ -30,6 +30,7 @@
 	// y = marge longitudinale : plus elle est grande, plus le S est serré et se termine en avance par rapport à l'obstacle
 	"marge_contournement_y_m": 0.03,
 	"angle_retour_ligne_deg": 40.0,
+	//+1 si on contourne à gauche, -1 si on contourne à droite
 	"direction_contournerment": 1,
 
 	// --- AUTRES ---
