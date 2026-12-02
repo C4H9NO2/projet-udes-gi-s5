@@ -8,13 +8,13 @@ var bypass_contraintes := false
 enum WallState {
 	FOLLOW_LINE,
 	SLOW_DOWN,
-	WAIT_BALL,
+	WAIT_BALL_1,
 	BACK_UP,
+	WAIT_BALL_2,
+	ADJUST_DIST,
 	OBSTACLE_TURN_OUT,
 	OBSTACLE_TURN_IN,
-	OBSTACLE_PASS,
 	OBSTACLE_RETURN,
-	OBSTACLE_APPROACH,
 	OBSTACLE_ALIGN
 }
 var temps_ecoule := 0.0
@@ -67,6 +67,8 @@ var derniere_distance_valide := INF
 # --- Contournement d'obstacle ---
 var cote := -1.0				# signe de direction_cible pour tourner vers le côté du contournement
 var distance_recul_parcourue := 0.0
+var distance_apres_recul := 0.0
+var distance_ajustement_parcourue := 0.0
 var x_contournement := 0.0		# odométrie : avance depuis le début du S (m)
 var y_contournement := 0.0		# odométrie : décalage vers le côté du contournement (m)
 var angle_contournement := 0.0	# odométrie : angle vers le côté du contournement (rad)
@@ -89,6 +91,8 @@ func _ready():
 	roue_ar_d = find_child("roue_ar_d", true, false) as Node3D
 
 	# -- Calculs préliminaires pour le respect des contraintes --
+
+	distance_apres_recul = Config.distance_arret + Config.distance_recul
 
 	theta_max = deg_to_rad(Config.angle_braquage_max_deg)
 	v_min = sqrt((Config.accel_max * EMPATTEMENT * cos(theta_max)) / maxf(tan(theta_max), 0.0001))
@@ -166,26 +170,26 @@ func _physics_process(delta):
 				print(distance_obstacle)
 				consigne = _slow_down(distance_obstacle, capteurs_ligne, delta)
 
-			WallState.WAIT_BALL:
-				consigne = _wait_ball(delta)
+			WallState.WAIT_BALL_1:
+				consigne = _wait_ball_1(delta)
 
 			WallState.BACK_UP:
 				consigne = _back_up(delta)
 
+			WallState.WAIT_BALL_2:
+				consigne = _wait_ball_2(delta)
+
+			WallState.ADJUST_DIST:
+				consigne = _adjust_dist(distance_obstacle)
+
 			WallState.OBSTACLE_TURN_OUT:
-				consigne = _obstacle_turn_out(delta)
+				consigne = _obstacle_turn_out()
 
 			WallState.OBSTACLE_TURN_IN:
-				consigne = _obstacle_turn_in(delta)
-
-			WallState.OBSTACLE_PASS:
-				consigne = _obstacle_pass(delta)
+				consigne = _obstacle_turn_in()
 
 			WallState.OBSTACLE_RETURN:
 				consigne = _obstacle_return(capteurs_ligne, delta)
-
-			WallState.OBSTACLE_APPROACH:
-				consigne = _obstacle_approach(capteurs_ligne, delta)
 
 			WallState.OBSTACLE_ALIGN:
 				consigne = _obstacle_align(capteurs_ligne, delta)
@@ -324,12 +328,12 @@ func _slow_down(distance_obstacle: float, capteurs_ligne: Array, delta: float) -
 
 	if d_restant <= ARRET_TOLERANCE and absf(vitesse) < 0.002:
 		temps_arret_ecoule = 0.0
-		wall_state = WallState.WAIT_BALL
+		wall_state = WallState.WAIT_BALL_1
 
 	return [vitesse_cible, consigne_ligne[1]]
 
 # Attend que la bille se stabilise avant de reculer. Retourne [vitesse_cible, direction_cible].
-func _wait_ball(delta: float) -> Array:
+func _wait_ball_1(delta: float) -> Array:
 	temps_arret_ecoule += delta
 	if temps_arret_ecoule >= Config.temps_pause_avant_recul:
 		distance_recul_parcourue = 0.0
@@ -350,68 +354,53 @@ func _back_up(delta: float) -> Array:
 		x_contournement = 0.0
 		y_contournement = 0.0
 		angle_contournement = 0.0
-		wall_state = WallState.OBSTACLE_TURN_OUT
+		wall_state = WallState.WAIT_BALL_2
 
 	return [vitesse_cible, 0.0]
 
-# Premier arc du S : on s'éloigne de la ligne. Retourne [vitesse_cible, direction_cible].
-func _obstacle_turn_out(delta: float) -> Array:
+# Attend que la bille se stabilise avant de reculer. Retourne [vitesse_cible, direction_cible].
+func _wait_ball_2(delta: float) -> Array:
+	temps_arret_ecoule += delta
+	if temps_arret_ecoule >= Config.temps_pause_apres_recul:
+		distance_recul_parcourue = 0.0
+		wall_state = WallState.ADJUST_DIST
+	return [0.0, 0.0]
+
+# Replace la voiture à une distance <= `distance_debut_manoeuvre`. Retourne [vitesse_cible, direction_cible]
+func _adjust_dist(distance_obstacle: float) -> Array:
+	var vitesse_cible := 0.0
+	if distance_obstacle > Config.dist_debut_manoeuvre:
+		vitesse_cible = v_max
+	else:
+		wall_state = WallState.OBSTACLE_TURN_OUT
+	return [vitesse_cible, 0.0]
+
+# On braque jusqu'à atteindre le braquage maximal => Suffit à dépasser l'obstacle. Retourne [vitesse_cible, direction_cible].
+func _obstacle_turn_out() -> Array:
 	# On anticipe l'inversion du braquage : les roues mettent du temps à passer
 	# de +theta_S à -theta_S, donc on commence le second arc un peu avant psi_max.
-	var seuil := maxf(angle_s - deg_to_rad(10.0), 0.0)
+	#var seuil := maxf(angle_s - deg_to_rad(10.0), 0.0)
+	var seuil := deg_to_rad(Config.angle_braquage_max_deg)
 	if angle_contournement >= seuil:
 		wall_state = WallState.OBSTACLE_TURN_IN
-		return _obstacle_turn_in(delta)
 
-	return [v_max, cote * braquage_s / theta_max]
+	return [v_min, cote*seuil]
 
-# Second arc du S : on se remet parallèle à la piste, décalé de y_cible.
-# La courbure est recalculée à chaque tick pour raccorder la position et l'angle courants à (y_cible, 0).
-func _obstacle_turn_in(delta: float) -> Array:
-	if angle_contournement <= deg_to_rad(2.0):
-		wall_state = WallState.OBSTACLE_PASS
-		return _obstacle_pass(delta)
+# On contrebraque pour atteindre le braquage maximal dans l'autre sens. Redresse suffisamment la voiture
+func _obstacle_turn_in() -> Array:
+	var seuil := deg_to_rad(-Config.angle_braquage_max_deg)
+	if angle_contournement <= seuil:
+		wall_state = WallState.OBSTACLE_ALIGN
 
-	var denom := maxf(y_cible - y_contournement, 0.002)
-	var courbure := (cos(angle_contournement) - 1.0) / denom
-	var courbure_max := tan(theta_max) / EMPATTEMENT
-	courbure = clampf(courbure, -courbure_max, courbure_max)
-	var braquage := atan(EMPATTEMENT * courbure)
+	return [v_min, cote*seuil]
 
-	return [v_max, cote * braquage / theta_max]
-
-# Une fois parallèle à la piste, on avance tout droit le long de l'obstacle
-# jusqu'à ce que l'arrière de la voiture ait dépassé sa face arrière.
-func _obstacle_pass(delta: float) -> Array:
-	# On parcourt tout droit la marge longitudinale restante, puis la profondeur
-	# de l'obstacle et le porte-à-faux arrière.
-	var x_passage: float = x_obstacle + Config.profondeur_obstacle + 0.04
-	if x_contournement >= x_passage:
-		wall_state = WallState.OBSTACLE_RETURN
-		return [v_min, 0.0]
-
-	return [v_min, 0.0]
-
-# Virage de retour vers la ligne. On redresse les roues dès que la ligne est vue,
-# puis on laisse le suivi de ligne prendre le relai une fois le braquage stabilisé.
+# Continue tout droit jusqu'à la ligne
 func _obstacle_return(capteurs_ligne: Array, delta: float) -> Array:
 	if _ligne_detectee(capteurs_ligne):
 		wall_state = WallState.OBSTACLE_ALIGN
 		return _obstacle_align(capteurs_ligne, delta)
 
-	if angle_contournement <= -angle_retour:
-		wall_state = WallState.OBSTACLE_APPROACH
-		return _obstacle_approach(capteurs_ligne, delta)
-
-	return [v_min, -cote * braquage_s / theta_max]
-
-# Approche rectiligne vers la ligne, avec l'angle de retour.
-func _obstacle_approach(capteurs_ligne: Array, delta: float) -> Array:
-	if _ligne_detectee(capteurs_ligne):
-		wall_state = WallState.OBSTACLE_ALIGN
-		return _obstacle_align(capteurs_ligne, delta)
-
-	return [v_min, 0.0]
+	return [v_min, 0.0]	
 
 # Redresse les roues avant de rendre la main au suivi de ligne, pour éviter que
 # le suiveur doive annuler un braquage important en même temps qu'il rattrape la ligne.

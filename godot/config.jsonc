@@ -20,8 +20,10 @@
 	// Contournement d'obstacle (distances en mètres)
 	"distance_arret": 0.15,
 	// Temps d'arrêt avant le recul pour laisser la bille se stabiliser
-	"temps_pause_avant_recul": 1.5,
+	"temps_pause_avant_recul": 0.0,
+	"temps_pause_apres_recul": 1.5,
 	"distance_recul_m": 0.20,
+	"distance_debut_manoeuvre_m": 0.25,
 	"largeur_obstacle_m": 0.20,
 	"profondeur_obstacle_m": -0.10,
 	// Marges de contournement d'obstacle.
