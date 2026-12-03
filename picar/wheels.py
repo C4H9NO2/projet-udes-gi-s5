@@ -8,8 +8,8 @@ from hardware_lock import hardware_lock
 _STRAIGHT_ANGLE = 90
 _TURNING_MAX = 45
 
-_back = back_wheels.Back_Wheels(db="config")
-_front = front_wheels.Front_Wheels(db="config")
+_back = back_wheels.Back_Wheels(db="SunFounder_PiCar/picar/config")
+_front = front_wheels.Front_Wheels(db="SunFounder_PiCar/picar/config")
 _front.turning_max = _TURNING_MAX
 
 _back.ready()
