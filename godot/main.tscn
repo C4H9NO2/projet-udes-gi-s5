@@ -343,7 +343,7 @@ theme_override_constants/separation = 4
 
 [node name="GrapheAcceleration" type="Control" parent="Graphes/SectionGraphiques/VBoxGraphiques/VBoxGraphes"]
 clip_contents = true
-custom_minimum_size = Vector2(0, 208)
+custom_minimum_size = Vector2(0, 168)
 layout_mode = 2
 size_flags_horizontal = 3
 mouse_filter = 2
@@ -353,7 +353,7 @@ chemin_voiture = NodePath("/root/Main/PiCar")
 
 [node name="GrapheVitesse" type="Control" parent="Graphes/SectionGraphiques/VBoxGraphiques/VBoxGraphes"]
 clip_contents = true
-custom_minimum_size = Vector2(0, 208)
+custom_minimum_size = Vector2(0, 168)
 layout_mode = 2
 size_flags_horizontal = 3
 mouse_filter = 2
@@ -364,7 +364,7 @@ chemin_voiture = NodePath("/root/Main/PiCar")
 
 [node name="GrapheVitesseVoiture" type="Control" parent="Graphes/SectionGraphiques/VBoxGraphiques/VBoxGraphes"]
 clip_contents = true
-custom_minimum_size = Vector2(0, 208)
+custom_minimum_size = Vector2(0, 168)
 layout_mode = 2
 size_flags_horizontal = 3
 mouse_filter = 2
@@ -375,12 +375,23 @@ chemin_voiture = NodePath("/root/Main/PiCar")
 
 [node name="GrapheSuiviLigne" type="Control" parent="Graphes/SectionGraphiques/VBoxGraphiques/VBoxGraphes"]
 clip_contents = true
-custom_minimum_size = Vector2(0, 208)
+custom_minimum_size = Vector2(0, 168)
 layout_mode = 2
 size_flags_horizontal = 3
 mouse_filter = 2
 script = ExtResource("12_graphe")
 type_graphe = 3
+chemin_soucoupe = NodePath("/root/Main/PiCar/position_bille")
+chemin_voiture = NodePath("/root/Main/PiCar")
+
+[node name="GrapheDistanceObstacle" type="Control" parent="Graphes/SectionGraphiques/VBoxGraphiques/VBoxGraphes"]
+clip_contents = true
+custom_minimum_size = Vector2(0, 168)
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+script = ExtResource("12_graphe")
+type_graphe = 4
 chemin_soucoupe = NodePath("/root/Main/PiCar/position_bille")
 chemin_voiture = NodePath("/root/Main/PiCar")
 

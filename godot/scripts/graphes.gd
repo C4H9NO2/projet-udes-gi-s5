@@ -10,6 +10,7 @@ enum TypeGraphe {
 	VITESSE_SOUCOUPE,
 	VITESSE_VOITURE,
 	SUIVI_LIGNE,
+	DISTANCE_OBSTACLE,
 }
 
 @export var type_graphe := TypeGraphe.ACCELERATION
@@ -20,11 +21,13 @@ enum TypeGraphe {
 @export var accel_max := 0.0		# 0 = lire Config.accel_max au démarrage
 @export var frequence_echantillonnage := 60.0	# Hz (0 = chaque tick physique)
 @export var vitesse_haut := 0.0		# m/s, 0 = échelle automatique
+@export var distance_haut := 0.0	# m, 0 = échelle automatique
 
 const TITRE_ACCELERATION := "Accélération de la soucoupe (m/s²)"
 const TITRE_VITESSE_SOUCOUPE := "Vitesse de la soucoupe (m/s)"
 const TITRE_VITESSE_VOITURE := "Vitesse de la voiture (m/s)"
 const TITRE_SUIVI_LIGNE := "Suivi de ligne"
+const TITRE_DISTANCE_OBSTACLE := "Distance de l'obstacle (m)"
 
 const COULEUR_FOND := Color(0.04, 0.04, 0.06, 0.78)
 const COULEUR_GRILLE := Color(1.0, 1.0, 1.0, 0.10)
@@ -36,6 +39,9 @@ const COULEUR_LON := Color(0.35, 0.80, 1.0, 0.90)
 const COULEUR_LAT := Color(1.0, 0.72, 0.25, 0.90)
 const COULEUR_VITESSE_SOUCOUPE := Color(0.40, 0.90, 0.60, 0.95)
 const COULEUR_VITESSE_VOITURE := Color(0.55, 0.65, 1.0, 0.95)
+const COULEUR_DISTANCE_OBSTACLE := Color(1.0, 0.72, 0.25, 0.95)
+const COULEUR_SEUIL_RALENTISSEMENT := Color(1.0, 0.33, 0.33, 0.95)
+const COULEUR_DISTANCE_ARRET := Color(0.35, 0.80, 1.0, 0.95)
 const COULEUR_V_MIN := Color(0.35, 0.80, 1.0, 0.85)
 const COULEUR_V_MAX := Color(1.0, 0.33, 0.33, 0.90)
 const COULEUR_POS_BRUTE := Color(0.72, 0.72, 0.78, 0.70)
@@ -66,6 +72,7 @@ var _a_lon := PackedFloat32Array()
 var _a_lat := PackedFloat32Array()
 var _v := PackedFloat32Array()
 var _v_voiture := PackedFloat32Array()
+var _distance_obstacle := PackedFloat32Array()
 var _pos_brute := PackedFloat32Array()
 var _pos_filtree := PackedFloat32Array()
 var _dir_consigne := PackedFloat32Array()
@@ -137,14 +144,16 @@ func _physics_process(delta: float) -> void:
 	var position_filtree := 0.0
 	var direction_consigne := 0.0
 	var direction_contrainte := 0.0
+	var distance_obstacle := NAN
 	if _voiture != null:
 		vitesse_voiture = _lire_float(_voiture, "vitesse", 0.0)
 		position_brute = _lire_float(_voiture, "position_brute", NAN)
 		position_filtree = _lire_float(_voiture, "position_filtree", 0.0)
 		direction_consigne = _lire_float(_voiture, "direction_consigne", 0.0)
 		direction_contrainte = _lire_float(_voiture, "direction", 0.0)
+		distance_obstacle = _lire_float(_voiture, "distance_obstacle", NAN)
 	_ajouter_echantillon(accel.length(), accel.dot(avant), accel.dot(lateral), vitesse.length(), vitesse_voiture,
-		position_brute, position_filtree, direction_consigne, direction_contrainte)
+		distance_obstacle, position_brute, position_filtree, direction_consigne, direction_contrainte)
 
 
 func _lire_float(objet: Object, propriete: String, defaut: float) -> float:
@@ -155,13 +164,15 @@ func _lire_float(objet: Object, propriete: String, defaut: float) -> float:
 
 
 func _ajouter_echantillon(a_tot: float, a_lon: float, a_lat: float, v: float, v_voiture: float,
-		pos_brute: float, pos_filtree: float, dir_consigne: float, dir_contrainte: float) -> void:
+		distance_obstacle: float, pos_brute: float, pos_filtree: float,
+		dir_consigne: float, dir_contrainte: float) -> void:
 	_t.append(_temps)
 	_a_tot.append(a_tot)
 	_a_lon.append(a_lon)
 	_a_lat.append(a_lat)
 	_v.append(v)
 	_v_voiture.append(v_voiture)
+	_distance_obstacle.append(distance_obstacle)
 	_pos_brute.append(pos_brute)
 	_pos_filtree.append(pos_filtree)
 	_dir_consigne.append(dir_consigne)
@@ -179,6 +190,7 @@ func _ajouter_echantillon(a_tot: float, a_lon: float, a_lat: float, v: float, v_
 		_a_lat = _a_lat.slice(debut)
 		_v = _v.slice(debut)
 		_v_voiture = _v_voiture.slice(debut)
+		_distance_obstacle = _distance_obstacle.slice(debut)
 		_pos_brute = _pos_brute.slice(debut)
 		_pos_filtree = _pos_filtree.slice(debut)
 		_dir_consigne = _dir_consigne.slice(debut)
@@ -202,6 +214,8 @@ func _draw() -> void:
 			_dessiner_vitesse_voiture(police)
 		TypeGraphe.SUIVI_LIGNE:
 			_dessiner_suivi_ligne(police)
+		TypeGraphe.DISTANCE_OBSTACLE:
+			_dessiner_distance_obstacle(police)
 
 
 func _dessiner_acceleration(police: Font) -> void:
@@ -268,6 +282,48 @@ func _dessiner_vitesse_voiture(police: Font) -> void:
 		var texte := "v=%.4f" % _v_voiture[i]
 		if _v_max > 0.0:
 			texte += "   v_min=%.4f   v_max=%.4f" % [_v_min, _v_max]
+		_dessiner_entete(texte, zone, police)
+
+
+func _dessiner_distance_obstacle(police: Font) -> void:
+	_dessiner_titre(TITRE_DISTANCE_OBSTACLE, police)
+
+	var seuil_slow_down := NAN
+	if _voiture != null:
+		seuil_slow_down = _lire_float(_voiture, "seuil_slow_down", NAN)
+	var config := get_node_or_null("/root/Config")
+	var distance_arret := NAN
+	if config != null:
+		distance_arret = _lire_float(config, "distance_arret", NAN)
+
+	var d_haut := distance_haut
+	if d_haut <= 0.0:
+		var distance_max := 0.0
+		for distance in _distance_obstacle:
+			if is_finite(distance):
+				distance_max = maxf(distance_max, distance)
+		if is_finite(seuil_slow_down):
+			distance_max = maxf(distance_max, seuil_slow_down)
+		if is_finite(distance_arret):
+			distance_max = maxf(distance_max, distance_arret)
+		d_haut = maxf(distance_max * 1.2, 1.0)
+	var zone := _zone()
+
+	for i in 5:
+		_dessiner_ligne_grille(d_haut * float(i) / 4.0, d_haut, zone, police)
+
+	if is_finite(seuil_slow_down):
+		_dessiner_reference(seuil_slow_down, "seuil_slow_down", COULEUR_SEUIL_RALENTISSEMENT,
+			d_haut, zone, police)
+	if is_finite(distance_arret):
+		_dessiner_reference(distance_arret, "Config.distance_arret", COULEUR_DISTANCE_ARRET,
+			d_haut, zone, police)
+
+	_dessiner_courbe(_distance_obstacle, COULEUR_DISTANCE_OBSTACLE, 1.8, d_haut, zone)
+
+	if not _distance_obstacle.is_empty():
+		var distance := _distance_obstacle[-1]
+		var texte := "d=%.3f m" % distance if is_finite(distance) else "Aucun obstacle détecté"
 		_dessiner_entete(texte, zone, police)
 
 
@@ -365,7 +421,7 @@ func _dessiner_courbe(valeurs: PackedFloat32Array, couleur: Color, epaisseur: fl
 	var points := PackedVector2Array()
 	var t_debut := _temps - fenetre_s
 	for i in valeurs.size():
-		if is_nan(valeurs[i]):
+		if not is_finite(valeurs[i]):
 			if points.size() >= 2:
 				draw_polyline(points, couleur, epaisseur, true)
 			points.clear()

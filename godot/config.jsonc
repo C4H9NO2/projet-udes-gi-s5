@@ -1,26 +1,33 @@
 {
 	// --- VITESSE ET TRAJECTOIRE ---
 
-	//Normal
-	"acceleration_max_m_s2": 0.32,
-	// v_max = `overspeed_ratio` * v_min (v_min étant la vitesse max permise par `acceleration_max_m_s2` et `angle_braquage_max_deg`
-	"overspeed_ratio": 1.15,
-	//Rapide
-	//"acceleration_max_m_s2": 0.37,
-	//"overspeed_ratio": 1.45,
-	//Lent
+	// TURBO SAFEEEE
+	"acceleration_max_m_s2": 0.2,
+	"overspeed_ratio": 1.0,
+
+	// Turbo lent
+	//"acceleration_max_m_s2": 0.225,
+	//"overspeed_ratio": 1.0,
+
+	// Turbo rapide
 	//"acceleration_max_m_s2": 0.3,
-	//"overspeed_ratio": 1,
+	// v_max = `overspeed_ratio` * v_min (v_min étant la vitesse max permise par `acceleration_max_m_s2` et `angle_braquage_max_deg`
+	//"overspeed_ratio": 1.0,
+
+	// Turbo sans bille
+	//"acceleration_max_m_s2": 0.6,
+	//"overspeed_ratio": 1.0,
+
 	// Temps entre le moment où la voiture perd la ligne et le moment où elle braque à fond.
-	"temps_saturation_perte_s": 0.2,
-	"steer_p_gain": 0.22,
+	"temps_saturation_perte_s": 0.0,
+	"steer_p_gain": 0.21,
 	
 	/// --- CONTOURNEMENT D'OBSTACLES
 
 	// Contournement d'obstacle (distances en mètres)
-	"distance_arret": 0.15,
+	"distance_arret": 0.10,
 	// Temps d'arrêt avant le recul pour laisser la bille se stabiliser
-	"temps_pause_avant_recul": 0.0,
+	"temps_pause_avant_recul": 0.5,
 	"temps_pause_apres_recul": 1.5,
 	"distance_recul_m": 0.20,
 	"distance_debut_manoeuvre_m": 0.25,
@@ -40,7 +47,8 @@
 	// Temps avant que la voiture commence à bouger
 	"delai_depart_s": 2.0,
 	// Correction de l'angle de braquage pour compenser le fait que la voiture ne va pas tout droit
-	"trim_direction_deg": -8.8,
+	//"trim_direction_deg": -8.8,
+	"trim_direction_deg": 0.0,
 	"angle_braquage_max_deg": 45,
 	"frequence_envoi_commande_hz": 50
 }

@@ -15,11 +15,13 @@ enum WallState {
 	OBSTACLE_TURN_OUT,
 	OBSTACLE_TURN_IN,
 	OBSTACLE_RETURN,
-	OBSTACLE_ALIGN
+	OBSTACLE_ALIGN,
+	STOP
 }
 var temps_ecoule := 0.0
 var temps_arret_ecoule := 0.0
 var wall_state = WallState.FOLLOW_LINE
+var distance_obstacle := INF
 
 # --- Nodes godot ---
 var lfs = 0			# Line Follower Sensor simulé
@@ -143,7 +145,7 @@ func _physics_process(delta):
 	if temps_ecoule < Config.delai_depart_s and not manual_control_enabled:
 		return
 
-	var distance_obstacle = _lire_capteur_distance()
+	distance_obstacle = _lire_capteur_distance()
 	var capteurs_ligne = _lire_capteurs_ligne()
 	position_brute = _calculer_position_brute(capteurs_ligne)
 
@@ -174,7 +176,7 @@ func _physics_process(delta):
 				consigne = _wait_ball_1(delta)
 
 			WallState.BACK_UP:
-				consigne = _back_up(delta)
+				consigne = _back_up(delta)	
 
 			WallState.WAIT_BALL_2:
 				consigne = _wait_ball_2(delta)
@@ -193,6 +195,9 @@ func _physics_process(delta):
 
 			WallState.OBSTACLE_ALIGN:
 				consigne = _obstacle_align(capteurs_ligne, delta)
+
+			WallState.STOP:
+				consigne = _stop()
 
 	direction_consigne = consigne[1]
 
@@ -224,8 +229,6 @@ func _lire_capteur_distance() -> float:
 		# On l'inverse pour retrouver la distance réelle, puis on convertit en mètres.
 		var distance_reelle_cm := 1.012067 * distance_mesuree_cm - 3.497081
 		var distance := maxf(distance_reelle_cm, 0.0) / 100.0
-		if is_finite(derniere_distance_valide) and absf(distance - derniere_distance_valide) > 1:
-			return derniere_distance_valide
 		derniere_distance_valide = distance
 		return distance
 	else:
@@ -293,6 +296,7 @@ func _follow_line(capteurs_ligne, delta) -> Array:
 
 		if nb_capteurs_actifs >= 4:
 			vitesse_cible = 0.0
+			wall_state = WallState.STOP
 	else:
 		temps_derniere_position_mesuree += delta
 
@@ -316,17 +320,21 @@ func _follow_line(capteurs_ligne, delta) -> Array:
 	return [vitesse_cible, direction_cible]
 
 # Ralentit pour s'arrêter à `distance_arret` de l'obstacle. Retourne [vitesse_cible, direction_cible].
-func _slow_down(distance_obstacle: float, capteurs_ligne: Array, delta: float) -> Array:
+func _slow_down(distance_mesuree: float, capteurs_ligne: Array, delta: float) -> Array:
 	# On continue de suivre la ligne pendant le freinage.
 	var consigne_ligne = _follow_line(capteurs_ligne, delta)
 
-	var d_restant := distance_obstacle - Config.distance_arret
+	var d_restant := distance_mesuree - Config.distance_arret
 	var vitesse_cible := 0.0
+
+	if distance_mesuree > 2.5*Config.distance_arret:
+		wall_state = WallState.FOLLOW_LINE
+
 	if is_finite(d_restant) and d_restant > ARRET_TOLERANCE:
 		var vitesse_profil := sqrt(2.0 * FREINAGE_RATIO * Config.accel_max * d_restant)
 		vitesse_cible = minf(v_max, minf(vitesse_profil, d_restant))
 
-	if d_restant <= ARRET_TOLERANCE and absf(vitesse) < 0.002:
+	if d_restant <= ARRET_TOLERANCE and absf(vitesse) < 0.01:
 		temps_arret_ecoule = 0.0
 		wall_state = WallState.WAIT_BALL_1
 
@@ -367,9 +375,9 @@ func _wait_ball_2(delta: float) -> Array:
 	return [0.0, 0.0]
 
 # Replace la voiture à une distance <= `distance_debut_manoeuvre`. Retourne [vitesse_cible, direction_cible]
-func _adjust_dist(distance_obstacle: float) -> Array:
+func _adjust_dist(distance_mesuree: float) -> Array:
 	var vitesse_cible := 0.0
-	if distance_obstacle > Config.dist_debut_manoeuvre:
+	if distance_mesuree > Config.dist_debut_manoeuvre:
 		vitesse_cible = v_max
 	else:
 		wall_state = WallState.OBSTACLE_TURN_OUT
@@ -413,6 +421,10 @@ func _obstacle_align(capteurs_ligne: Array, delta: float) -> Array:
 		return _follow_line(capteurs_ligne, delta)
 
 	return [v_min, 0.0]
+
+#Arrête la voiture
+func _stop() -> Array:
+	return [0.0, 0.0]
 
 # Vrai si un des trois capteurs centraux voit la ligne : la voiture est sur la ligne.
 func _ligne_detectee(capteurs_ligne: Array) -> bool:
