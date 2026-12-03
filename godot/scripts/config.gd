@@ -20,6 +20,8 @@ var marge_contournement_x := 0.05
 var marge_contournement_y := 0.0
 var angle_retour_ligne_deg := 30.0
 var direction_contournerment := 1.0
+var angle_sortie_contournement := 0.0
+var angle_retour_contournement := 0.0
 var angle_braquage_max_deg := 45.0
 var trim_direction_deg := -8.5
 var trim_direction_normalise := 0.0
@@ -61,6 +63,8 @@ func _charger_valeurs() -> void:
 	marge_contournement_y = float(donnees.get("marge_contournement_y_m", marge_contournement_y))
 	angle_retour_ligne_deg = float(donnees.get("angle_retour_ligne_deg", angle_retour_ligne_deg))
 	direction_contournerment = float(donnees.get("direction_contournerment", direction_contournerment))
+	angle_sortie_contournement = float(donnees.get("angle_sortie_contournement", angle_sortie_contournement))
+	angle_retour_contournement = float(donnees.get("angle_retour_contournement", angle_retour_contournement))
 
 	angle_braquage_max_deg = float(donnees.get("angle_braquage_max_deg", angle_braquage_max_deg))
 

@@ -29,8 +29,7 @@
 	// Temps d'arrêt avant le recul pour laisser la bille se stabiliser
 	"temps_pause_avant_recul": 0.5,
 	"temps_pause_apres_recul": 1.5,
-	"distance_recul_m": 0.20,
-	"distance_debut_manoeuvre_m": 0.25,
+	"distance_recul_m": 0.30,
 	"largeur_obstacle_m": 0.20,
 	"profondeur_obstacle_m": -0.10,
 	// Marges de contournement d'obstacle.
@@ -41,6 +40,15 @@
 	"angle_retour_ligne_deg": 50.0,
 	//+1 si on contourne à gauche, -1 si on contourne à droite
 	"direction_contournerment": 1,
+	// Paramètres contournement - contournement serré
+	//"distance_debut_manoeuvre_m": 0.18,
+	//"angle_sortie_contournement": 23,
+	//"angle_retour_contournement": -50,
+
+	// Contournement large
+	"distance_debut_manoeuvre_m": 0.25,
+	"angle_sortie_contournement": 35,
+	"angle_retour_contournement": -45,
 
 	// --- AUTRES ---
 

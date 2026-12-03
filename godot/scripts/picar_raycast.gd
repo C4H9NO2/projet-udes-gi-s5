@@ -294,7 +294,7 @@ func _follow_line(capteurs_ligne, delta) -> Array:
 		direction_cible = clampf(Config.steer_p_gain * position_filtree + 0.04 * derivee_filtree, -1.0, 1.0)
 		vitesse_cible = v_max
 
-		if nb_capteurs_actifs >= 4:
+		if nb_capteurs_actifs >= 3:
 			vitesse_cible = 0.0
 			wall_state = WallState.STOP
 	else:
@@ -332,9 +332,12 @@ func _slow_down(distance_mesuree: float, capteurs_ligne: Array, delta: float) ->
 
 	if is_finite(d_restant) and d_restant > ARRET_TOLERANCE:
 		var vitesse_profil := sqrt(2.0 * FREINAGE_RATIO * Config.accel_max * d_restant)
-		vitesse_cible = minf(v_max, minf(vitesse_profil, d_restant))
+		vitesse_cible = minf(v_max, minf(1.15*vitesse_profil, 1.15*d_restant))
+	
+	if vitesse_cible < 0.02:
+		vitesse_cible = 0.02
 
-	if d_restant <= ARRET_TOLERANCE and absf(vitesse) < 0.01:
+	if d_restant <= ARRET_TOLERANCE:
 		temps_arret_ecoule = 0.0
 		wall_state = WallState.WAIT_BALL_1
 
@@ -388,19 +391,19 @@ func _obstacle_turn_out() -> Array:
 	# On anticipe l'inversion du braquage : les roues mettent du temps à passer
 	# de +theta_S à -theta_S, donc on commence le second arc un peu avant psi_max.
 	#var seuil := maxf(angle_s - deg_to_rad(10.0), 0.0)
-	var seuil := deg_to_rad(Config.angle_braquage_max_deg)
+	var seuil := deg_to_rad(Config.angle_sortie_contournement)
 	if angle_contournement >= seuil:
 		wall_state = WallState.OBSTACLE_TURN_IN
 
-	return [v_min, cote*seuil]
+	return [v_min, cote*0.85]
 
 # On contrebraque pour atteindre le braquage maximal dans l'autre sens. Redresse suffisamment la voiture
 func _obstacle_turn_in() -> Array:
-	var seuil := deg_to_rad(-Config.angle_braquage_max_deg)
+	var seuil := deg_to_rad(Config.angle_retour_contournement)
 	if angle_contournement <= seuil:
-		wall_state = WallState.OBSTACLE_ALIGN
+		wall_state = WallState.OBSTACLE_RETURN
 
-	return [v_min, cote*seuil]
+	return [v_min, -cote]
 
 # Continue tout droit jusqu'à la ligne
 func _obstacle_return(capteurs_ligne: Array, delta: float) -> Array:

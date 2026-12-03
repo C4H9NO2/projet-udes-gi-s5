@@ -5,7 +5,7 @@ from picar import back_wheels, front_wheels
 
 from hardware_lock import hardware_lock
 
-_STRAIGHT_ANGLE = 99
+_STRAIGHT_ANGLE = 90
 _TURNING_MAX = 45
 
 _back = back_wheels.Back_Wheels(db="config")
@@ -14,8 +14,6 @@ _front.turning_max = _TURNING_MAX
 
 _back.ready()
 _front.ready()
-_front._straight_angle = _STRAIGHT_ANGLE
-_front.turning_max = _TURNING_MAX
 
 # Etat précédent des roues, pour ne pas reecrire l'I2C inutilement si ça n'a pas changé
 _previous_direction_command = _STRAIGHT_ANGLE
