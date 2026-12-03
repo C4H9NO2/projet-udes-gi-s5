@@ -2,17 +2,16 @@ import picar
 from picar import front_wheels
 
 picar.setup()
-avant = front_wheels.Front_Wheels(db="config")
+avant = front_wheels.Front_Wheels(db="SunFounder_PiCar/picar/config")
 
-# Calibrage des roues avant => 
-avant._straight_angle = 90
-avant.turning_max = 45
+# Calibrage des roues avant
 avant.calibration()
-
-# Décommenter si la voiture vire à gauche
-# avant.cali_right()
-
-# Décommenter si la voiture vire à droite
-# avant.cali_left()
-
-avant.cali_ok()
+while True:
+    choix = input("l = ajuster à gauche, r = à droite, s = enregistrer : ").strip().lower()
+    if choix == "l":
+        avant.cali_left()
+    elif choix == "r":
+        avant.cali_right()
+    elif choix == "s":
+        avant.cali_ok()
+        break
